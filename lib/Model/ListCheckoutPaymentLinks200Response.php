@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -61,9 +61,9 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         'offset' => 'int',
         'limit' => 'int',
         'total' => 'int',
-        'page' => '\Selectwin\Model\ListAddresses200ResponsePage',
-        'data' => '\Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner[]',
-        'has_more' => 'bool'
+        'page' => '\Selectwin\Model\ListSubAccounts200ResponsePage',
+        'has_more' => 'bool',
+        'data' => '\Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner[]'
     ];
 
     /**
@@ -78,8 +78,8 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         'limit' => null,
         'total' => null,
         'page' => null,
-        'data' => null,
-        'has_more' => null
+        'has_more' => null,
+        'data' => null
     ];
 
     /**
@@ -92,8 +92,8 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         'limit' => false,
         'total' => false,
         'page' => false,
-        'data' => false,
-        'has_more' => false
+        'has_more' => false,
+        'data' => false
     ];
 
     /**
@@ -186,8 +186,8 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         'limit' => 'limit',
         'total' => 'total',
         'page' => 'page',
-        'data' => 'data',
-        'has_more' => 'hasMore'
+        'has_more' => 'hasMore',
+        'data' => 'data'
     ];
 
     /**
@@ -200,8 +200,8 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         'limit' => 'setLimit',
         'total' => 'setTotal',
         'page' => 'setPage',
-        'data' => 'setData',
-        'has_more' => 'setHasMore'
+        'has_more' => 'setHasMore',
+        'data' => 'setData'
     ];
 
     /**
@@ -214,8 +214,8 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         'limit' => 'getLimit',
         'total' => 'getTotal',
         'page' => 'getPage',
-        'data' => 'getData',
-        'has_more' => 'getHasMore'
+        'has_more' => 'getHasMore',
+        'data' => 'getData'
     ];
 
     /**
@@ -279,8 +279,8 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         $this->setIfExists('limit', $data ?? [], null);
         $this->setIfExists('total', $data ?? [], null);
         $this->setIfExists('page', $data ?? [], null);
-        $this->setIfExists('data', $data ?? [], null);
         $this->setIfExists('has_more', $data ?? [], null);
+        $this->setIfExists('data', $data ?? [], null);
     }
 
     /**
@@ -322,11 +322,11 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
         if ($this->container['page'] === null) {
             $invalidProperties[] = "'page' can't be null";
         }
-        if ($this->container['data'] === null) {
-            $invalidProperties[] = "'data' can't be null";
-        }
         if ($this->container['has_more'] === null) {
             $invalidProperties[] = "'has_more' can't be null";
+        }
+        if ($this->container['data'] === null) {
+            $invalidProperties[] = "'data' can't be null";
         }
         return $invalidProperties;
     }
@@ -356,7 +356,7 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
     /**
      * Sets offset
      *
-     * @param int $offset offset
+     * @param int $offset Offset of the first item of this page, as requested.
      *
      * @return self
      */
@@ -383,7 +383,7 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
     /**
      * Sets limit
      *
-     * @param int $limit limit
+     * @param int $limit Page size, as requested.
      *
      * @return self
      */
@@ -410,7 +410,7 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
     /**
      * Sets total
      *
-     * @param int $total total
+     * @param int $total Total number of items that match the filters.
      *
      * @return self
      */
@@ -427,7 +427,7 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
     /**
      * Gets page
      *
-     * @return \Selectwin\Model\ListAddresses200ResponsePage
+     * @return \Selectwin\Model\ListSubAccounts200ResponsePage
      */
     public function getPage()
     {
@@ -437,7 +437,7 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
     /**
      * Sets page
      *
-     * @param \Selectwin\Model\ListAddresses200ResponsePage $page page
+     * @param \Selectwin\Model\ListSubAccounts200ResponsePage $page page
      *
      * @return self
      */
@@ -447,33 +447,6 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
             throw new \InvalidArgumentException('non-nullable page cannot be null');
         }
         $this->container['page'] = $page;
-
-        return $this;
-    }
-
-    /**
-     * Gets data
-     *
-     * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner[]
-     */
-    public function getData()
-    {
-        return $this->container['data'];
-    }
-
-    /**
-     * Sets data
-     *
-     * @param \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner[] $data data
-     *
-     * @return self
-     */
-    public function setData($data)
-    {
-        if (is_null($data)) {
-            throw new \InvalidArgumentException('non-nullable data cannot be null');
-        }
-        $this->container['data'] = $data;
 
         return $this;
     }
@@ -491,7 +464,7 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
     /**
      * Sets has_more
      *
-     * @param bool $has_more has_more
+     * @param bool $has_more `true` when there are more items after this page.
      *
      * @return self
      */
@@ -501,6 +474,33 @@ class ListCheckoutPaymentLinks200Response implements ModelInterface, ArrayAccess
             throw new \InvalidArgumentException('non-nullable has_more cannot be null');
         }
         $this->container['has_more'] = $has_more;
+
+        return $this;
+    }
+
+    /**
+     * Gets data
+     *
+     * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner[]
+     */
+    public function getData()
+    {
+        return $this->container['data'];
+    }
+
+    /**
+     * Sets data
+     *
+     * @param \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner[] $data The items of this page.
+     *
+     * @return self
+     */
+    public function setData($data)
+    {
+        if (is_null($data)) {
+            throw new \InvalidArgumentException('non-nullable data cannot be null');
+        }
+        $this->container['data'] = $data;
 
         return $this;
     }

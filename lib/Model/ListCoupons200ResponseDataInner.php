@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -64,20 +64,21 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         'type' => 'string',
         'value' => 'float',
         'enabled' => 'bool',
-        'min_cart_amount' => 'int',
-        'max_cart_amount' => 'int',
-        'min_cart_items' => 'int',
-        'max_cart_items' => 'int',
-        'usage_limit' => 'int',
-        'usage_quantity' => 'int',
+        'min_cart_amount' => '\Selectwin\Model\ListCoupons200ResponseDataInnerMinCartAmount',
+        'max_cart_amount' => '\Selectwin\Model\ListCoupons200ResponseDataInnerMaxCartAmount',
+        'min_cart_items' => '\Selectwin\Model\ListCoupons200ResponseDataInnerMinCartItems',
+        'max_cart_items' => '\Selectwin\Model\ListCoupons200ResponseDataInnerMaxCartItems',
+        'usage_limit' => '\Selectwin\Model\ListCoupons200ResponseDataInnerUsageLimit',
+        'usage_quantity' => '\Selectwin\Model\ListCoupons200ResponseDataInnerUsageQuantity',
         'limit_one_use_per_customer' => 'bool',
         'is_cumulative' => 'bool',
         'init_date' => 'string',
         'end_date' => 'string',
-        'allowed_item_ids' => 'mixed[]',
-        'allowed_customer_ids' => 'mixed[]',
+        'allowed_item_ids' => '\Selectwin\Model\ListCoupons200ResponseDataInnerAllowedItemIds',
+        'allowed_customer_ids' => '\Selectwin\Model\ListCoupons200ResponseDataInnerAllowedCustomerIds',
         'scope' => 'string',
-        'recurring_cycles' => 'int',
+        'recurring_cycles' => '\Selectwin\Model\ListCoupons200ResponseDataInnerRecurringCycles',
+        'redemptions_count' => 'int',
         'created_at' => 'string',
         'updated_at' => 'string'
     ];
@@ -110,6 +111,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         'allowed_customer_ids' => null,
         'scope' => null,
         'recurring_cycles' => null,
+        'redemptions_count' => null,
         'created_at' => null,
         'updated_at' => null
     ];
@@ -140,6 +142,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         'allowed_customer_ids' => false,
         'scope' => false,
         'recurring_cycles' => false,
+        'redemptions_count' => false,
         'created_at' => false,
         'updated_at' => false
     ];
@@ -250,6 +253,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         'allowed_customer_ids' => 'allowedCustomerIds',
         'scope' => 'scope',
         'recurring_cycles' => 'recurringCycles',
+        'redemptions_count' => 'redemptionsCount',
         'created_at' => 'createdAt',
         'updated_at' => 'updatedAt'
     ];
@@ -280,6 +284,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         'allowed_customer_ids' => 'setAllowedCustomerIds',
         'scope' => 'setScope',
         'recurring_cycles' => 'setRecurringCycles',
+        'redemptions_count' => 'setRedemptionsCount',
         'created_at' => 'setCreatedAt',
         'updated_at' => 'setUpdatedAt'
     ];
@@ -310,6 +315,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         'allowed_customer_ids' => 'getAllowedCustomerIds',
         'scope' => 'getScope',
         'recurring_cycles' => 'getRecurringCycles',
+        'redemptions_count' => 'getRedemptionsCount',
         'created_at' => 'getCreatedAt',
         'updated_at' => 'getUpdatedAt'
     ];
@@ -421,6 +427,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         $this->setIfExists('allowed_customer_ids', $data ?? [], null);
         $this->setIfExists('scope', $data ?? [], null);
         $this->setIfExists('recurring_cycles', $data ?? [], null);
+        $this->setIfExists('redemptions_count', $data ?? [], null);
         $this->setIfExists('created_at', $data ?? [], null);
         $this->setIfExists('updated_at', $data ?? [], null);
     }
@@ -534,6 +541,9 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
         if ($this->container['recurring_cycles'] === null) {
             $invalidProperties[] = "'recurring_cycles' can't be null";
         }
+        if ($this->container['redemptions_count'] === null) {
+            $invalidProperties[] = "'redemptions_count' can't be null";
+        }
         if ($this->container['created_at'] === null) {
             $invalidProperties[] = "'created_at' can't be null";
         }
@@ -600,7 +610,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets name
      *
-     * @param string $name name
+     * @param string $name Coupon name.
      *
      * @return self
      */
@@ -627,7 +637,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets code
      *
-     * @param string $code code
+     * @param string $code The code the buyer types.
      *
      * @return self
      */
@@ -654,7 +664,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets type
      *
-     * @param string $type type
+     * @param string $type `flat` (a fixed amount) or `percentage`.
      *
      * @return self
      */
@@ -691,7 +701,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets value
      *
-     * @param float $value value
+     * @param float $value For `percentage`, the rate (0–100); for `flat`, the amount in reais (decimal).
      *
      * @return self
      */
@@ -718,7 +728,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets enabled
      *
-     * @param bool $enabled enabled
+     * @param bool $enabled Whether the coupon can be used.
      *
      * @return self
      */
@@ -735,7 +745,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets min_cart_amount
      *
-     * @return int
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerMinCartAmount
      */
     public function getMinCartAmount()
     {
@@ -745,7 +755,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets min_cart_amount
      *
-     * @param int $min_cart_amount min_cart_amount
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerMinCartAmount $min_cart_amount min_cart_amount
      *
      * @return self
      */
@@ -762,7 +772,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets max_cart_amount
      *
-     * @return int
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerMaxCartAmount
      */
     public function getMaxCartAmount()
     {
@@ -772,7 +782,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets max_cart_amount
      *
-     * @param int $max_cart_amount max_cart_amount
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerMaxCartAmount $max_cart_amount max_cart_amount
      *
      * @return self
      */
@@ -789,7 +799,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets min_cart_items
      *
-     * @return int
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerMinCartItems
      */
     public function getMinCartItems()
     {
@@ -799,7 +809,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets min_cart_items
      *
-     * @param int $min_cart_items min_cart_items
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerMinCartItems $min_cart_items min_cart_items
      *
      * @return self
      */
@@ -816,7 +826,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets max_cart_items
      *
-     * @return int
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerMaxCartItems
      */
     public function getMaxCartItems()
     {
@@ -826,7 +836,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets max_cart_items
      *
-     * @param int $max_cart_items max_cart_items
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerMaxCartItems $max_cart_items max_cart_items
      *
      * @return self
      */
@@ -843,7 +853,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets usage_limit
      *
-     * @return int
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerUsageLimit
      */
     public function getUsageLimit()
     {
@@ -853,7 +863,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets usage_limit
      *
-     * @param int $usage_limit usage_limit
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerUsageLimit $usage_limit usage_limit
      *
      * @return self
      */
@@ -870,7 +880,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets usage_quantity
      *
-     * @return int
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerUsageQuantity
      */
     public function getUsageQuantity()
     {
@@ -880,7 +890,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets usage_quantity
      *
-     * @param int $usage_quantity usage_quantity
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerUsageQuantity $usage_quantity usage_quantity
      *
      * @return self
      */
@@ -907,7 +917,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets limit_one_use_per_customer
      *
-     * @param bool $limit_one_use_per_customer limit_one_use_per_customer
+     * @param bool $limit_one_use_per_customer Each customer can use the coupon once.
      *
      * @return self
      */
@@ -934,7 +944,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets is_cumulative
      *
-     * @param bool $is_cumulative is_cumulative
+     * @param bool $is_cumulative Whether it can be combined with other coupons.
      *
      * @return self
      */
@@ -961,7 +971,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets init_date
      *
-     * @param string $init_date init_date
+     * @param string $init_date From when the coupon is valid; `null` = no start.
      *
      * @return self
      */
@@ -988,7 +998,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets end_date
      *
-     * @param string $end_date end_date
+     * @param string $end_date Until when the coupon is valid; `null` = no end.
      *
      * @return self
      */
@@ -1005,7 +1015,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets allowed_item_ids
      *
-     * @return mixed[]
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerAllowedItemIds
      */
     public function getAllowedItemIds()
     {
@@ -1015,7 +1025,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets allowed_item_ids
      *
-     * @param mixed[] $allowed_item_ids allowed_item_ids
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerAllowedItemIds $allowed_item_ids allowed_item_ids
      *
      * @return self
      */
@@ -1032,7 +1042,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets allowed_customer_ids
      *
-     * @return mixed[]
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerAllowedCustomerIds
      */
     public function getAllowedCustomerIds()
     {
@@ -1042,7 +1052,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets allowed_customer_ids
      *
-     * @param mixed[] $allowed_customer_ids allowed_customer_ids
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerAllowedCustomerIds $allowed_customer_ids allowed_customer_ids
      *
      * @return self
      */
@@ -1069,7 +1079,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets scope
      *
-     * @param string $scope scope
+     * @param string $scope On a subscription: `firstCharge` (first charge only) or `recurring` (every cycle, up to `recurringCycles`).
      *
      * @return self
      */
@@ -1096,7 +1106,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Gets recurring_cycles
      *
-     * @return int
+     * @return \Selectwin\Model\ListCoupons200ResponseDataInnerRecurringCycles
      */
     public function getRecurringCycles()
     {
@@ -1106,7 +1116,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets recurring_cycles
      *
-     * @param int $recurring_cycles recurring_cycles
+     * @param \Selectwin\Model\ListCoupons200ResponseDataInnerRecurringCycles $recurring_cycles recurring_cycles
      *
      * @return self
      */
@@ -1116,6 +1126,33 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
             throw new \InvalidArgumentException('non-nullable recurring_cycles cannot be null');
         }
         $this->container['recurring_cycles'] = $recurring_cycles;
+
+        return $this;
+    }
+
+    /**
+     * Gets redemptions_count
+     *
+     * @return int
+     */
+    public function getRedemptionsCount()
+    {
+        return $this->container['redemptions_count'];
+    }
+
+    /**
+     * Sets redemptions_count
+     *
+     * @param int $redemptions_count How many times the coupon was used (held and confirmed). Exhausted when `usageLimit > 0` and this reaches it.
+     *
+     * @return self
+     */
+    public function setRedemptionsCount($redemptions_count)
+    {
+        if (is_null($redemptions_count)) {
+            throw new \InvalidArgumentException('non-nullable redemptions_count cannot be null');
+        }
+        $this->container['redemptions_count'] = $redemptions_count;
 
         return $this;
     }
@@ -1133,7 +1170,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */
@@ -1160,7 +1197,7 @@ class ListCoupons200ResponseDataInner implements ModelInterface, ArrayAccess, \J
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param string $updated_at When the resource was last updated (ISO 8601, UTC).
      *
      * @return self
      */

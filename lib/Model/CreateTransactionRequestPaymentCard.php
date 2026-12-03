@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -36,6 +36,7 @@ use \Selectwin\ObjectSerializer;
  * CreateTransactionRequestPaymentCard Class Doc Comment
  *
  * @category Class
+ * @description The card of a credit charge: a saved card (&#x60;id&#x60;), a token minted in the buyer browser (&#x60;token&#x60;), or the full card inline. The inline card is tokenized before the charge.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -59,9 +60,10 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
       */
     protected static $openAPITypes = [
         'id' => 'string',
+        'token' => 'string',
         'holder_name' => 'string',
         'expiration_month' => 'int',
-        'expiration_year' => 'IntInt',
+        'expiration_year' => 'int',
         'numbering' => 'string',
         'security_code' => 'string'
     ];
@@ -75,6 +77,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
       */
     protected static $openAPIFormats = [
         'id' => null,
+        'token' => null,
         'holder_name' => null,
         'expiration_month' => null,
         'expiration_year' => null,
@@ -89,6 +92,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
       */
     protected static array $openAPINullables = [
         'id' => false,
+        'token' => false,
         'holder_name' => false,
         'expiration_month' => false,
         'expiration_year' => false,
@@ -183,6 +187,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
      */
     protected static $attributeMap = [
         'id' => 'id',
+        'token' => 'token',
         'holder_name' => 'holderName',
         'expiration_month' => 'expirationMonth',
         'expiration_year' => 'expirationYear',
@@ -197,6 +202,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
      */
     protected static $setters = [
         'id' => 'setId',
+        'token' => 'setToken',
         'holder_name' => 'setHolderName',
         'expiration_month' => 'setExpirationMonth',
         'expiration_year' => 'setExpirationYear',
@@ -211,6 +217,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
      */
     protected static $getters = [
         'id' => 'getId',
+        'token' => 'getToken',
         'holder_name' => 'getHolderName',
         'expiration_month' => 'getExpirationMonth',
         'expiration_year' => 'getExpirationYear',
@@ -276,6 +283,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     public function __construct(?array $data = null)
     {
         $this->setIfExists('id', $data ?? [], null);
+        $this->setIfExists('token', $data ?? [], null);
         $this->setIfExists('holder_name', $data ?? [], null);
         $this->setIfExists('expiration_month', $data ?? [], null);
         $this->setIfExists('expiration_year', $data ?? [], null);
@@ -314,6 +322,18 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
             $invalidProperties[] = "invalid value for 'id', must be conform to the pattern /^(card)_.+$/.";
         }
 
+        if (!is_null($this->container['token']) && (mb_strlen($this->container['token']) > 128)) {
+            $invalidProperties[] = "invalid value for 'token', the character length must be smaller than or equal to 128.";
+        }
+
+        if (!is_null($this->container['token']) && (mb_strlen($this->container['token']) < 8)) {
+            $invalidProperties[] = "invalid value for 'token', the character length must be bigger than or equal to 8.";
+        }
+
+        if (!is_null($this->container['token']) && !preg_match("/^[A-Za-z0-9_.:-]+$/", $this->container['token'])) {
+            $invalidProperties[] = "invalid value for 'token', must be conform to the pattern /^[A-Za-z0-9_.:-]+$/.";
+        }
+
         if (!is_null($this->container['holder_name']) && (mb_strlen($this->container['holder_name']) > 255)) {
             $invalidProperties[] = "invalid value for 'holder_name', the character length must be smaller than or equal to 255.";
         }
@@ -328,6 +348,10 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
 
         if (!is_null($this->container['expiration_month']) && ($this->container['expiration_month'] < 1)) {
             $invalidProperties[] = "invalid value for 'expiration_month', must be bigger than or equal to 1.";
+        }
+
+        if (!is_null($this->container['expiration_year']) && ($this->container['expiration_year'] < 0)) {
+            $invalidProperties[] = "invalid value for 'expiration_year', must be bigger than or equal to 0.";
         }
 
         if (!is_null($this->container['security_code']) && !preg_match("/^\\d{3,4}$/", $this->container['security_code'])) {
@@ -362,7 +386,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     /**
      * Sets id
      *
-     * @param string|null $id Public identifier (card_…)
+     * @param string|null $id A saved card of the customer.
      *
      * @return self
      */
@@ -382,6 +406,43 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     }
 
     /**
+     * Gets token
+     *
+     * @return string|null
+     */
+    public function getToken()
+    {
+        return $this->container['token'];
+    }
+
+    /**
+     * Sets token
+     *
+     * @param string|null $token Single-use card token minted in the buyer browser by `POST /v1/tokenization/tokens` (valid for one hour).
+     *
+     * @return self
+     */
+    public function setToken($token)
+    {
+        if (is_null($token)) {
+            throw new \InvalidArgumentException('non-nullable token cannot be null');
+        }
+        if ((mb_strlen($token) > 128)) {
+            throw new \InvalidArgumentException('invalid length for $token when calling CreateTransactionRequestPaymentCard., must be smaller than or equal to 128.');
+        }
+        if ((mb_strlen($token) < 8)) {
+            throw new \InvalidArgumentException('invalid length for $token when calling CreateTransactionRequestPaymentCard., must be bigger than or equal to 8.');
+        }
+        if ((!preg_match("/^[A-Za-z0-9_.:-]+$/", ObjectSerializer::toString($token)))) {
+            throw new \InvalidArgumentException("invalid value for \$token when calling CreateTransactionRequestPaymentCard., must conform to the pattern /^[A-Za-z0-9_.:-]+$/.");
+        }
+
+        $this->container['token'] = $token;
+
+        return $this;
+    }
+
+    /**
      * Gets holder_name
      *
      * @return string|null
@@ -394,7 +455,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     /**
      * Sets holder_name
      *
-     * @param string|null $holder_name holder_name
+     * @param string|null $holder_name Name printed on the card (inline card only).
      *
      * @return self
      */
@@ -428,7 +489,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     /**
      * Sets expiration_month
      *
-     * @param int|null $expiration_month expiration_month
+     * @param int|null $expiration_month Expiry month, 1–12 (inline card only).
      *
      * @return self
      */
@@ -453,7 +514,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     /**
      * Gets expiration_year
      *
-     * @return IntInt|null
+     * @return int|null
      */
     public function getExpirationYear()
     {
@@ -463,7 +524,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     /**
      * Sets expiration_year
      *
-     * @param IntInt|null $expiration_year expiration_year
+     * @param int|null $expiration_year Expiry year, 4 digits — 2 digits are accepted (inline card only).
      *
      * @return self
      */
@@ -472,6 +533,11 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
         if (is_null($expiration_year)) {
             throw new \InvalidArgumentException('non-nullable expiration_year cannot be null');
         }
+
+        if (($expiration_year < 0)) {
+            throw new \InvalidArgumentException('invalid value for $expiration_year when calling CreateTransactionRequestPaymentCard., must be bigger than or equal to 0.');
+        }
+
         $this->container['expiration_year'] = $expiration_year;
 
         return $this;
@@ -490,7 +556,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     /**
      * Sets numbering
      *
-     * @param string|null $numbering numbering
+     * @param string|null $numbering Card number (PAN), digits only — spaces and dashes are stripped. Tokenized on receipt.
      *
      * @return self
      */
@@ -517,7 +583,7 @@ class CreateTransactionRequestPaymentCard implements ModelInterface, ArrayAccess
     /**
      * Sets security_code
      *
-     * @param string|null $security_code security_code
+     * @param string|null $security_code Card security code (CVV/CVC), 3 or 4 digits.
      *
      * @return self
      */

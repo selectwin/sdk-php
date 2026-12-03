@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -36,6 +36,7 @@ use \Selectwin\ObjectSerializer;
  * CreateProductRequestVariantsInnerPricing Class Doc Comment
  *
  * @category Class
+ * @description Price and billing model of the variant.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -77,7 +78,9 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         'transform_quantity' => '\Selectwin\Model\CreateProductRequestVariantsInnerPricingTransformQuantity',
         'usage_type' => 'string',
         'usage_aggregation' => 'string',
-        'meter_event_name' => 'string'
+        'meter_event_name' => 'string',
+        'renewal_shipping' => 'bool',
+        'renewal_method_discount' => 'bool'
     ];
 
     /**
@@ -107,7 +110,9 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         'transform_quantity' => null,
         'usage_type' => null,
         'usage_aggregation' => null,
-        'meter_event_name' => null
+        'meter_event_name' => null,
+        'renewal_shipping' => null,
+        'renewal_method_discount' => null
     ];
 
     /**
@@ -127,7 +132,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         'billing_frequency' => false,
         'billing_frequency_count' => false,
         'billing_exact_day' => false,
-        'cycles' => false,
+        'cycles' => true,
         'trial_interval' => false,
         'trial_interval_count' => false,
         'tiers_mode' => false,
@@ -135,7 +140,9 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         'transform_quantity' => false,
         'usage_type' => false,
         'usage_aggregation' => false,
-        'meter_event_name' => false
+        'meter_event_name' => false,
+        'renewal_shipping' => false,
+        'renewal_method_discount' => false
     ];
 
     /**
@@ -243,7 +250,9 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         'transform_quantity' => 'transformQuantity',
         'usage_type' => 'usageType',
         'usage_aggregation' => 'usageAggregation',
-        'meter_event_name' => 'meterEventName'
+        'meter_event_name' => 'meterEventName',
+        'renewal_shipping' => 'renewalShipping',
+        'renewal_method_discount' => 'renewalMethodDiscount'
     ];
 
     /**
@@ -271,7 +280,9 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         'transform_quantity' => 'setTransformQuantity',
         'usage_type' => 'setUsageType',
         'usage_aggregation' => 'setUsageAggregation',
-        'meter_event_name' => 'setMeterEventName'
+        'meter_event_name' => 'setMeterEventName',
+        'renewal_shipping' => 'setRenewalShipping',
+        'renewal_method_discount' => 'setRenewalMethodDiscount'
     ];
 
     /**
@@ -299,7 +310,9 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         'transform_quantity' => 'getTransformQuantity',
         'usage_type' => 'getUsageType',
         'usage_aggregation' => 'getUsageAggregation',
-        'meter_event_name' => 'getMeterEventName'
+        'meter_event_name' => 'getMeterEventName',
+        'renewal_shipping' => 'getRenewalShipping',
+        'renewal_method_discount' => 'getRenewalMethodDiscount'
     ];
 
     /**
@@ -515,6 +528,8 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         $this->setIfExists('usage_type', $data ?? [], 'licensed');
         $this->setIfExists('usage_aggregation', $data ?? [], null);
         $this->setIfExists('meter_event_name', $data ?? [], null);
+        $this->setIfExists('renewal_shipping', $data ?? [], null);
+        $this->setIfExists('renewal_method_discount', $data ?? [], null);
     }
 
     /**
@@ -720,7 +735,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets unit_price
      *
-     * @param int|null $unit_price unit_price
+     * @param int|null $unit_price Unit price, in cents (minimum 500 for `unit`; not used by `tiered`).
      *
      * @return self
      */
@@ -755,7 +770,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets old_price
      *
-     * @param int|null $old_price old_price
+     * @param int|null $old_price The price before a discount, in cents — shown struck through.
      *
      * @return self
      */
@@ -790,7 +805,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets cost_per_item
      *
-     * @param int|null $cost_per_item cost_per_item
+     * @param int|null $cost_per_item Your cost per unit, in cents (for your margin reports).
      *
      * @return self
      */
@@ -852,7 +867,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets schema
      *
-     * @param string|null $schema schema
+     * @param string|null $schema How the price is computed: `unit` (price × quantity), `tiered` (by quantity tiers) or `package` (per block of units).
      *
      * @return self
      */
@@ -889,7 +904,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets type
      *
-     * @param string|null $type type
+     * @param string|null $type `oneTime` (a sale) or `recurring` (a subscription plan).
      *
      * @return self
      */
@@ -926,7 +941,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets days_trial
      *
-     * @param int|null $days_trial days_trial
+     * @param int|null $days_trial Free-trial length of a recurring plan, in days.
      *
      * @return self
      */
@@ -961,7 +976,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets billing_type
      *
-     * @param string|null $billing_type billing_type
+     * @param string|null $billing_type When a cycle is charged: `prepaid` (at the start), `postpaid` (at the end) or `exactday` (on `billingExactDay`).
      *
      * @return self
      */
@@ -998,7 +1013,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets billing_frequency
      *
-     * @param string|null $billing_frequency billing_frequency
+     * @param string|null $billing_frequency Billing interval unit.
      *
      * @return self
      */
@@ -1035,7 +1050,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets billing_frequency_count
      *
-     * @param int|null $billing_frequency_count billing_frequency_count
+     * @param int|null $billing_frequency_count How many `billingFrequency` units per cycle.
      *
      * @return self
      */
@@ -1070,7 +1085,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets billing_exact_day
      *
-     * @param int|null $billing_exact_day billing_exact_day
+     * @param int|null $billing_exact_day Day of the month the cycle is charged (`billingType=exactday`).
      *
      * @return self
      */
@@ -1112,13 +1127,20 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     public function setCycles($cycles)
     {
         if (is_null($cycles)) {
-            throw new \InvalidArgumentException('non-nullable cycles cannot be null');
+            array_push($this->openAPINullablesSetToNull, 'cycles');
+        } else {
+            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
+            $index = array_search('cycles', $nullablesSetToNull);
+            if ($index !== FALSE) {
+                unset($nullablesSetToNull[$index]);
+                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
+            }
         }
 
-        if (($cycles > 999)) {
+        if (!is_null($cycles) && ($cycles > 999)) {
             throw new \InvalidArgumentException('invalid value for $cycles when calling CreateProductRequestVariantsInnerPricing., must be smaller than or equal to 999.');
         }
-        if (($cycles < 1)) {
+        if (!is_null($cycles) && ($cycles < 1)) {
             throw new \InvalidArgumentException('invalid value for $cycles when calling CreateProductRequestVariantsInnerPricing., must be bigger than or equal to 1.');
         }
 
@@ -1140,7 +1162,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets trial_interval
      *
-     * @param string|null $trial_interval trial_interval
+     * @param string|null $trial_interval Unit of the trial length.
      *
      * @return self
      */
@@ -1177,7 +1199,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets trial_interval_count
      *
-     * @param int|null $trial_interval_count trial_interval_count
+     * @param int|null $trial_interval_count Trial length, in `trialInterval` units.
      *
      * @return self
      */
@@ -1212,7 +1234,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets tiers_mode
      *
-     * @param string|null $tiers_mode tiers_mode
+     * @param string|null $tiers_mode `graduated`: each tier prices its own units; `volume`: the tier reached prices all the units.
      *
      * @return self
      */
@@ -1249,7 +1271,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets tiers
      *
-     * @param \Selectwin\Model\CreateProductRequestVariantsInnerPricingTiersInner[]|null $tiers tiers
+     * @param \Selectwin\Model\CreateProductRequestVariantsInnerPricingTiersInner[]|null $tiers The price tiers (`schema=tiered`), in ascending order of `upTo`.
      *
      * @return self
      */
@@ -1307,7 +1329,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets usage_type
      *
-     * @param string|null $usage_type usage_type
+     * @param string|null $usage_type `licensed` (a fixed quantity) or `metered` (charged by the usage you report).
      *
      * @return self
      */
@@ -1344,7 +1366,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets usage_aggregation
      *
-     * @param string|null $usage_aggregation usage_aggregation
+     * @param string|null $usage_aggregation How the usage records of a cycle are aggregated: `sum`, `max`, `lastDuringPeriod` or `lastEver`.
      *
      * @return self
      */
@@ -1381,7 +1403,7 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
     /**
      * Sets meter_event_name
      *
-     * @param string|null $meter_event_name meter_event_name
+     * @param string|null $meter_event_name Name of the usage meter you report to (`metered` only).
      *
      * @return self
      */
@@ -1398,6 +1420,60 @@ class CreateProductRequestVariantsInnerPricing implements ModelInterface, ArrayA
         }
 
         $this->container['meter_event_name'] = $meter_event_name;
+
+        return $this;
+    }
+
+    /**
+     * Gets renewal_shipping
+     *
+     * @return bool|null
+     */
+    public function getRenewalShipping()
+    {
+        return $this->container['renewal_shipping'];
+    }
+
+    /**
+     * Sets renewal_shipping
+     *
+     * @param bool|null $renewal_shipping Recurring plans: charge the shipping quoted at the checkout on EVERY renewal (default `true`).
+     *
+     * @return self
+     */
+    public function setRenewalShipping($renewal_shipping)
+    {
+        if (is_null($renewal_shipping)) {
+            throw new \InvalidArgumentException('non-nullable renewal_shipping cannot be null');
+        }
+        $this->container['renewal_shipping'] = $renewal_shipping;
+
+        return $this;
+    }
+
+    /**
+     * Gets renewal_method_discount
+     *
+     * @return bool|null
+     */
+    public function getRenewalMethodDiscount()
+    {
+        return $this->container['renewal_method_discount'];
+    }
+
+    /**
+     * Sets renewal_method_discount
+     *
+     * @param bool|null $renewal_method_discount Recurring plans: extend the payment-method discount of the checkout to the renewals charged by the same method (default `false`).
+     *
+     * @return self
+     */
+    public function setRenewalMethodDiscount($renewal_method_discount)
+    {
+        if (is_null($renewal_method_discount)) {
+            throw new \InvalidArgumentException('non-nullable renewal_method_discount cannot be null');
+        }
+        $this->container['renewal_method_discount'] = $renewal_method_discount;
 
         return $this;
     }

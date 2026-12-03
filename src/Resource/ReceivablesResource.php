@@ -25,4 +25,9 @@ final class ReceivablesResource extends AbstractResource
             $offset,
         );
     }
+
+    public function receivablesSchedule(mixed ...$args)
+    {
+        return $this->call(fn () => $this->api->receivablesSchedule(...$args));
+    }
 }

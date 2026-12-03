@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -59,13 +59,15 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
       */
     protected static $openAPITypes = [
         'id' => 'string',
-        'event_id' => 'string',
-        'endpoint_id' => 'string',
+        'event_id' => '\Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerEventId',
+        'event_type' => 'string',
+        'endpoint_id' => '\Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerEndpointId',
         'endpoint' => 'string',
         'status' => 'string',
         'attempts' => 'int',
-        'response_status_code' => 'int',
-        'response_time' => 'int',
+        'response_status_code' => '\Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerResponseStatusCode',
+        'response_body' => 'string',
+        'response_time' => '\Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerResponseTime',
         'next_attempt_at' => 'string',
         'last_attempt_at' => 'string',
         'success_at' => 'string',
@@ -82,11 +84,13 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     protected static $openAPIFormats = [
         'id' => null,
         'event_id' => null,
+        'event_type' => null,
         'endpoint_id' => null,
         'endpoint' => null,
         'status' => null,
         'attempts' => null,
         'response_status_code' => null,
+        'response_body' => null,
         'response_time' => null,
         'next_attempt_at' => null,
         'last_attempt_at' => null,
@@ -102,11 +106,13 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     protected static array $openAPINullables = [
         'id' => false,
         'event_id' => false,
+        'event_type' => false,
         'endpoint_id' => false,
         'endpoint' => false,
         'status' => false,
         'attempts' => false,
         'response_status_code' => false,
+        'response_body' => false,
         'response_time' => false,
         'next_attempt_at' => false,
         'last_attempt_at' => false,
@@ -202,11 +208,13 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     protected static $attributeMap = [
         'id' => 'id',
         'event_id' => 'eventId',
+        'event_type' => 'eventType',
         'endpoint_id' => 'endpointId',
         'endpoint' => 'endpoint',
         'status' => 'status',
         'attempts' => 'attempts',
         'response_status_code' => 'responseStatusCode',
+        'response_body' => 'responseBody',
         'response_time' => 'responseTime',
         'next_attempt_at' => 'nextAttemptAt',
         'last_attempt_at' => 'lastAttemptAt',
@@ -222,11 +230,13 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     protected static $setters = [
         'id' => 'setId',
         'event_id' => 'setEventId',
+        'event_type' => 'setEventType',
         'endpoint_id' => 'setEndpointId',
         'endpoint' => 'setEndpoint',
         'status' => 'setStatus',
         'attempts' => 'setAttempts',
         'response_status_code' => 'setResponseStatusCode',
+        'response_body' => 'setResponseBody',
         'response_time' => 'setResponseTime',
         'next_attempt_at' => 'setNextAttemptAt',
         'last_attempt_at' => 'setLastAttemptAt',
@@ -242,11 +252,13 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     protected static $getters = [
         'id' => 'getId',
         'event_id' => 'getEventId',
+        'event_type' => 'getEventType',
         'endpoint_id' => 'getEndpointId',
         'endpoint' => 'getEndpoint',
         'status' => 'getStatus',
         'attempts' => 'getAttempts',
         'response_status_code' => 'getResponseStatusCode',
+        'response_body' => 'getResponseBody',
         'response_time' => 'getResponseTime',
         'next_attempt_at' => 'getNextAttemptAt',
         'last_attempt_at' => 'getLastAttemptAt',
@@ -334,11 +346,13 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     {
         $this->setIfExists('id', $data ?? [], null);
         $this->setIfExists('event_id', $data ?? [], null);
+        $this->setIfExists('event_type', $data ?? [], null);
         $this->setIfExists('endpoint_id', $data ?? [], null);
         $this->setIfExists('endpoint', $data ?? [], null);
         $this->setIfExists('status', $data ?? [], null);
         $this->setIfExists('attempts', $data ?? [], null);
         $this->setIfExists('response_status_code', $data ?? [], null);
+        $this->setIfExists('response_body', $data ?? [], null);
         $this->setIfExists('response_time', $data ?? [], null);
         $this->setIfExists('next_attempt_at', $data ?? [], null);
         $this->setIfExists('last_attempt_at', $data ?? [], null);
@@ -383,17 +397,12 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
         if ($this->container['event_id'] === null) {
             $invalidProperties[] = "'event_id' can't be null";
         }
-        if (!preg_match("/^(wbh)_.+$/", $this->container['event_id'])) {
-            $invalidProperties[] = "invalid value for 'event_id', must be conform to the pattern /^(wbh)_.+$/.";
+        if ($this->container['event_type'] === null) {
+            $invalidProperties[] = "'event_type' can't be null";
         }
-
         if ($this->container['endpoint_id'] === null) {
             $invalidProperties[] = "'endpoint_id' can't be null";
         }
-        if (!preg_match("/^(wbe|wbh)_.+$/", $this->container['endpoint_id'])) {
-            $invalidProperties[] = "invalid value for 'endpoint_id', must be conform to the pattern /^(wbe|wbh)_.+$/.";
-        }
-
         if ($this->container['endpoint'] === null) {
             $invalidProperties[] = "'endpoint' can't be null";
         }
@@ -414,6 +423,9 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
         }
         if ($this->container['response_status_code'] === null) {
             $invalidProperties[] = "'response_status_code' can't be null";
+        }
+        if ($this->container['response_body'] === null) {
+            $invalidProperties[] = "'response_body' can't be null";
         }
         if ($this->container['response_time'] === null) {
             $invalidProperties[] = "'response_time' can't be null";
@@ -480,7 +492,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Gets event_id
      *
-     * @return string
+     * @return \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerEventId
      */
     public function getEventId()
     {
@@ -490,7 +502,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets event_id
      *
-     * @param string $event_id Public identifier (wbh_…)
+     * @param \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerEventId $event_id event_id
      *
      * @return self
      */
@@ -499,12 +511,34 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
         if (is_null($event_id)) {
             throw new \InvalidArgumentException('non-nullable event_id cannot be null');
         }
-
-        if ((!preg_match("/^(wbh)_.+$/", ObjectSerializer::toString($event_id)))) {
-            throw new \InvalidArgumentException("invalid value for \$event_id when calling ListWebhookEvents200ResponseDataInnerDispatchesInner., must conform to the pattern /^(wbh)_.+$/.");
-        }
-
         $this->container['event_id'] = $event_id;
+
+        return $this;
+    }
+
+    /**
+     * Gets event_type
+     *
+     * @return string
+     */
+    public function getEventType()
+    {
+        return $this->container['event_type'];
+    }
+
+    /**
+     * Sets event_type
+     *
+     * @param string $event_type Type of the event delivered (e.g. `transaction.approved`); `null` on a synthetic delivery.
+     *
+     * @return self
+     */
+    public function setEventType($event_type)
+    {
+        if (is_null($event_type)) {
+            throw new \InvalidArgumentException('non-nullable event_type cannot be null');
+        }
+        $this->container['event_type'] = $event_type;
 
         return $this;
     }
@@ -512,7 +546,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Gets endpoint_id
      *
-     * @return string
+     * @return \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerEndpointId
      */
     public function getEndpointId()
     {
@@ -522,7 +556,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets endpoint_id
      *
-     * @param string $endpoint_id Public identifier (wbe_/wbh_…)
+     * @param \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerEndpointId $endpoint_id endpoint_id
      *
      * @return self
      */
@@ -531,11 +565,6 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
         if (is_null($endpoint_id)) {
             throw new \InvalidArgumentException('non-nullable endpoint_id cannot be null');
         }
-
-        if ((!preg_match("/^(wbe|wbh)_.+$/", ObjectSerializer::toString($endpoint_id)))) {
-            throw new \InvalidArgumentException("invalid value for \$endpoint_id when calling ListWebhookEvents200ResponseDataInnerDispatchesInner., must conform to the pattern /^(wbe|wbh)_.+$/.");
-        }
-
         $this->container['endpoint_id'] = $endpoint_id;
 
         return $this;
@@ -554,7 +583,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets endpoint
      *
-     * @param string $endpoint endpoint
+     * @param string $endpoint The URL it was delivered to.
      *
      * @return self
      */
@@ -581,7 +610,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets status
      *
-     * @param string $status status
+     * @param string $status `pending`, `success`, `failed`, `retrying` or `canceled`.
      *
      * @return self
      */
@@ -618,7 +647,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets attempts
      *
-     * @param int $attempts attempts
+     * @param int $attempts Attempts made so far.
      *
      * @return self
      */
@@ -635,7 +664,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Gets response_status_code
      *
-     * @return int
+     * @return \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerResponseStatusCode
      */
     public function getResponseStatusCode()
     {
@@ -645,7 +674,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets response_status_code
      *
-     * @param int $response_status_code response_status_code
+     * @param \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerResponseStatusCode $response_status_code response_status_code
      *
      * @return self
      */
@@ -660,9 +689,36 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     }
 
     /**
+     * Gets response_body
+     *
+     * @return string
+     */
+    public function getResponseBody()
+    {
+        return $this->container['response_body'];
+    }
+
+    /**
+     * Sets response_body
+     *
+     * @param string $response_body Body your endpoint answered (first 8 KB); `null` when none.
+     *
+     * @return self
+     */
+    public function setResponseBody($response_body)
+    {
+        if (is_null($response_body)) {
+            throw new \InvalidArgumentException('non-nullable response_body cannot be null');
+        }
+        $this->container['response_body'] = $response_body;
+
+        return $this;
+    }
+
+    /**
      * Gets response_time
      *
-     * @return int
+     * @return \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerResponseTime
      */
     public function getResponseTime()
     {
@@ -672,7 +728,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets response_time
      *
-     * @param int $response_time response_time
+     * @param \Selectwin\Model\ListWebhookEvents200ResponseDataInnerDispatchesInnerResponseTime $response_time response_time
      *
      * @return self
      */
@@ -699,7 +755,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets next_attempt_at
      *
-     * @param string $next_attempt_at next_attempt_at
+     * @param string $next_attempt_at When the next attempt is scheduled; `null` when none.
      *
      * @return self
      */
@@ -726,7 +782,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets last_attempt_at
      *
-     * @param string $last_attempt_at last_attempt_at
+     * @param string $last_attempt_at When the last attempt was made.
      *
      * @return self
      */
@@ -753,7 +809,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets success_at
      *
-     * @param string $success_at success_at
+     * @param string $success_at When the delivery succeeded; `null` until then.
      *
      * @return self
      */
@@ -780,7 +836,7 @@ class ListWebhookEvents200ResponseDataInnerDispatchesInner implements ModelInter
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */

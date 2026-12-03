@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -75,19 +75,37 @@ class TransactionsApi
 
     /** @var string[] $contentTypes **/
     public const contentTypes = [
+        'addDisputeEvidence' => [
+            'application/json',
+        ],
+        'cancelTransaction' => [
+            'application/json',
+        ],
         'captureTransaction' => [
             'application/json',
         ],
         'createTransaction' => [
             'application/json',
         ],
+        'getDispute' => [
+            'application/json',
+        ],
         'getTransaction' => [
+            'application/json',
+        ],
+        'listDisputes' => [
+            'application/json',
+        ],
+        'listTransactionRefunds' => [
             'application/json',
         ],
         'listTransactions' => [
             'application/json',
         ],
         'refundTransaction' => [
+            'application/json',
+        ],
+        'searchTransactions' => [
             'application/json',
         ],
         'submitTransactionDispute' => [
@@ -142,40 +160,455 @@ class TransactionsApi
     }
 
     /**
-     * Operation captureTransaction
+     * Operation addDisputeEvidence
      *
-     * Capture a pre-authorized transaction
+     * Add evidence to a dispute
      *
-     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
-     * @param  \Selectwin\Model\CaptureTransactionRequest $capture_transaction_request capture_transaction_request (required)
-     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['captureTransaction'] to see the possible values for this operation
+     * @param  string $dispute_id dispute_id (required)
+     * @param  \Selectwin\Model\AddDisputeEvidenceRequest $add_dispute_evidence_request add_dispute_evidence_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addDisputeEvidence'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\GetDispute200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function captureTransaction($transaction_id, $capture_transaction_request, string $contentType = self::contentTypes['captureTransaction'][0])
+    public function addDisputeEvidence($dispute_id, $add_dispute_evidence_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addDisputeEvidence'][0])
     {
-        list($response) = $this->captureTransactionWithHttpInfo($transaction_id, $capture_transaction_request, $contentType);
+        list($response) = $this->addDisputeEvidenceWithHttpInfo($dispute_id, $add_dispute_evidence_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
     /**
-     * Operation captureTransactionWithHttpInfo
+     * Operation addDisputeEvidenceWithHttpInfo
      *
-     * Capture a pre-authorized transaction
+     * Add evidence to a dispute
      *
-     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
-     * @param  \Selectwin\Model\CaptureTransactionRequest $capture_transaction_request (required)
-     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['captureTransaction'] to see the possible values for this operation
+     * @param  string $dispute_id (required)
+     * @param  \Selectwin\Model\AddDisputeEvidenceRequest $add_dispute_evidence_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addDisputeEvidence'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\GetDispute200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function captureTransactionWithHttpInfo($transaction_id, $capture_transaction_request, string $contentType = self::contentTypes['captureTransaction'][0])
+    public function addDisputeEvidenceWithHttpInfo($dispute_id, $add_dispute_evidence_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addDisputeEvidence'][0])
     {
-        $request = $this->captureTransactionRequest($transaction_id, $capture_transaction_request, $contentType);
+        $request = $this->addDisputeEvidenceRequest($dispute_id, $add_dispute_evidence_request, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\GetDispute200Response',
+                        $request,
+                        $response,
+                    );
+                case 400:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\GetDispute200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\GetDispute200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 400:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation addDisputeEvidenceAsync
+     *
+     * Add evidence to a dispute
+     *
+     * @param  string $dispute_id (required)
+     * @param  \Selectwin\Model\AddDisputeEvidenceRequest $add_dispute_evidence_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addDisputeEvidence'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function addDisputeEvidenceAsync($dispute_id, $add_dispute_evidence_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addDisputeEvidence'][0])
+    {
+        return $this->addDisputeEvidenceAsyncWithHttpInfo($dispute_id, $add_dispute_evidence_request, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation addDisputeEvidenceAsyncWithHttpInfo
+     *
+     * Add evidence to a dispute
+     *
+     * @param  string $dispute_id (required)
+     * @param  \Selectwin\Model\AddDisputeEvidenceRequest $add_dispute_evidence_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addDisputeEvidence'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function addDisputeEvidenceAsyncWithHttpInfo($dispute_id, $add_dispute_evidence_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addDisputeEvidence'][0])
+    {
+        $returnType = '\Selectwin\Model\GetDispute200Response';
+        $request = $this->addDisputeEvidenceRequest($dispute_id, $add_dispute_evidence_request, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'addDisputeEvidence'
+     *
+     * @param  string $dispute_id (required)
+     * @param  \Selectwin\Model\AddDisputeEvidenceRequest $add_dispute_evidence_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addDisputeEvidence'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function addDisputeEvidenceRequest($dispute_id, $add_dispute_evidence_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addDisputeEvidence'][0])
+    {
+
+        // verify the required parameter 'dispute_id' is set
+        if ($dispute_id === null || (is_array($dispute_id) && count($dispute_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $dispute_id when calling addDisputeEvidence'
+            );
+        }
+        if (strlen($dispute_id) > 50) {
+            throw new \InvalidArgumentException('invalid length for "$dispute_id" when calling TransactionsApi.addDisputeEvidence, must be smaller than or equal to 50.');
+        }
+        if (strlen($dispute_id) < 1) {
+            throw new \InvalidArgumentException('invalid length for "$dispute_id" when calling TransactionsApi.addDisputeEvidence, must be bigger than or equal to 1.');
+        }
+        
+        // verify the required parameter 'add_dispute_evidence_request' is set
+        if ($add_dispute_evidence_request === null || (is_array($add_dispute_evidence_request) && count($add_dispute_evidence_request) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $add_dispute_evidence_request when calling addDisputeEvidence'
+            );
+        }
+
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.addDisputeEvidence, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/disputes/{disputeId}/evidence';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($dispute_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'disputeId' . '}',
+                ObjectSerializer::toPathValue($dispute_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (isset($add_dispute_evidence_request)) {
+            if (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the body
+                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($add_dispute_evidence_request));
+            } else {
+                $httpBody = $add_dispute_evidence_request;
+            }
+        } elseif (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'POST',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation cancelTransaction
+     *
+     * Cancel a pending Pix or boleto
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  \Selectwin\Model\CancelTransactionRequest $cancel_transaction_request cancel_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelTransaction'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function cancelTransaction($transaction_id, $cancel_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelTransaction'][0])
+    {
+        list($response) = $this->cancelTransactionWithHttpInfo($transaction_id, $cancel_transaction_request, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation cancelTransactionWithHttpInfo
+     *
+     * Cancel a pending Pix or boleto
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  \Selectwin\Model\CancelTransactionRequest $cancel_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelTransaction'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function cancelTransactionWithHttpInfo($transaction_id, $cancel_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelTransaction'][0])
+    {
+        $request = $this->cancelTransactionRequest($transaction_id, $cancel_transaction_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -220,6 +653,12 @@ class TransactionsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -293,6 +732,410 @@ class TransactionsApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation cancelTransactionAsync
+     *
+     * Cancel a pending Pix or boleto
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  \Selectwin\Model\CancelTransactionRequest $cancel_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelTransaction'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function cancelTransactionAsync($transaction_id, $cancel_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelTransaction'][0])
+    {
+        return $this->cancelTransactionAsyncWithHttpInfo($transaction_id, $cancel_transaction_request, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation cancelTransactionAsyncWithHttpInfo
+     *
+     * Cancel a pending Pix or boleto
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  \Selectwin\Model\CancelTransactionRequest $cancel_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelTransaction'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function cancelTransactionAsyncWithHttpInfo($transaction_id, $cancel_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelTransaction'][0])
+    {
+        $returnType = '\Selectwin\Model\RefundTransaction202Response';
+        $request = $this->cancelTransactionRequest($transaction_id, $cancel_transaction_request, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'cancelTransaction'
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  \Selectwin\Model\CancelTransactionRequest $cancel_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelTransaction'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function cancelTransactionRequest($transaction_id, $cancel_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelTransaction'][0])
+    {
+
+        // verify the required parameter 'transaction_id' is set
+        if ($transaction_id === null || (is_array($transaction_id) && count($transaction_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $transaction_id when calling cancelTransaction'
+            );
+        }
+        if (!preg_match("/^(tra|trx)_.+$/", $transaction_id)) {
+            throw new \InvalidArgumentException("invalid value for \"transaction_id\" when calling TransactionsApi.cancelTransaction, must conform to the pattern /^(tra|trx)_.+$/.");
+        }
+        
+        // verify the required parameter 'cancel_transaction_request' is set
+        if ($cancel_transaction_request === null || (is_array($cancel_transaction_request) && count($cancel_transaction_request) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $cancel_transaction_request when calling cancelTransaction'
+            );
+        }
+
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.cancelTransaction, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/transactions/{transactionId}/cancel';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($transaction_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'transactionId' . '}',
+                ObjectSerializer::toPathValue($transaction_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (isset($cancel_transaction_request)) {
+            if (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the body
+                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($cancel_transaction_request));
+            } else {
+                $httpBody = $cancel_transaction_request;
+            }
+        } elseif (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'POST',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation captureTransaction
+     *
+     * Capture a pre-authorized transaction
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  \Selectwin\Model\CaptureTransactionRequest $capture_transaction_request capture_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['captureTransaction'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function captureTransaction($transaction_id, $capture_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['captureTransaction'][0])
+    {
+        list($response) = $this->captureTransactionWithHttpInfo($transaction_id, $capture_transaction_request, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation captureTransactionWithHttpInfo
+     *
+     * Capture a pre-authorized transaction
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  \Selectwin\Model\CaptureTransactionRequest $capture_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['captureTransaction'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function captureTransactionWithHttpInfo($transaction_id, $capture_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['captureTransaction'][0])
+    {
+        $request = $this->captureTransactionRequest($transaction_id, $capture_transaction_request, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 202:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\RefundTransaction202Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\RefundTransaction202Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 202:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\RefundTransaction202Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 422:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -323,14 +1166,15 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\CaptureTransactionRequest $capture_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['captureTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function captureTransactionAsync($transaction_id, $capture_transaction_request, string $contentType = self::contentTypes['captureTransaction'][0])
+    public function captureTransactionAsync($transaction_id, $capture_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['captureTransaction'][0])
     {
-        return $this->captureTransactionAsyncWithHttpInfo($transaction_id, $capture_transaction_request, $contentType)
+        return $this->captureTransactionAsyncWithHttpInfo($transaction_id, $capture_transaction_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -345,15 +1189,16 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\CaptureTransactionRequest $capture_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['captureTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function captureTransactionAsyncWithHttpInfo($transaction_id, $capture_transaction_request, string $contentType = self::contentTypes['captureTransaction'][0])
+    public function captureTransactionAsyncWithHttpInfo($transaction_id, $capture_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['captureTransaction'][0])
     {
         $returnType = '\Selectwin\Model\RefundTransaction202Response';
-        $request = $this->captureTransactionRequest($transaction_id, $capture_transaction_request, $contentType);
+        $request = $this->captureTransactionRequest($transaction_id, $capture_transaction_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -396,12 +1241,13 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\CaptureTransactionRequest $capture_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['captureTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function captureTransactionRequest($transaction_id, $capture_transaction_request, string $contentType = self::contentTypes['captureTransaction'][0])
+    public function captureTransactionRequest($transaction_id, $capture_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['captureTransaction'][0])
     {
 
         // verify the required parameter 'transaction_id' is set
@@ -421,6 +1267,10 @@ class TransactionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.captureTransaction, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/transactions/{transactionId}/capture';
         $formParams = [];
@@ -430,6 +1280,10 @@ class TransactionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($transaction_id !== null) {
@@ -516,15 +1370,16 @@ class TransactionsApi
      * Create a transaction (charge)
      *
      * @param  \Selectwin\Model\CreateTransactionRequest $create_transaction_request create_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createTransaction'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\CreateTransaction201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createTransaction($create_transaction_request, string $contentType = self::contentTypes['createTransaction'][0])
+    public function createTransaction($create_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createTransaction'][0])
     {
-        list($response) = $this->createTransactionWithHttpInfo($create_transaction_request, $contentType);
+        list($response) = $this->createTransactionWithHttpInfo($create_transaction_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -534,15 +1389,16 @@ class TransactionsApi
      * Create a transaction (charge)
      *
      * @param  \Selectwin\Model\CreateTransactionRequest $create_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createTransaction'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\CreateTransaction201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createTransactionWithHttpInfo($create_transaction_request, string $contentType = self::contentTypes['createTransaction'][0])
+    public function createTransactionWithHttpInfo($create_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createTransaction'][0])
     {
-        $request = $this->createTransactionRequest($create_transaction_request, $contentType);
+        $request = $this->createTransactionRequest($create_transaction_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -717,14 +1573,15 @@ class TransactionsApi
      * Create a transaction (charge)
      *
      * @param  \Selectwin\Model\CreateTransactionRequest $create_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createTransactionAsync($create_transaction_request, string $contentType = self::contentTypes['createTransaction'][0])
+    public function createTransactionAsync($create_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createTransaction'][0])
     {
-        return $this->createTransactionAsyncWithHttpInfo($create_transaction_request, $contentType)
+        return $this->createTransactionAsyncWithHttpInfo($create_transaction_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -738,15 +1595,16 @@ class TransactionsApi
      * Create a transaction (charge)
      *
      * @param  \Selectwin\Model\CreateTransactionRequest $create_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createTransactionAsyncWithHttpInfo($create_transaction_request, string $contentType = self::contentTypes['createTransaction'][0])
+    public function createTransactionAsyncWithHttpInfo($create_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createTransaction'][0])
     {
         $returnType = '\Selectwin\Model\CreateTransaction201Response';
-        $request = $this->createTransactionRequest($create_transaction_request, $contentType);
+        $request = $this->createTransactionRequest($create_transaction_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -788,12 +1646,13 @@ class TransactionsApi
      * Create request for operation 'createTransaction'
      *
      * @param  \Selectwin\Model\CreateTransactionRequest $create_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createTransactionRequest($create_transaction_request, string $contentType = self::contentTypes['createTransaction'][0])
+    public function createTransactionRequest($create_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createTransaction'][0])
     {
 
         // verify the required parameter 'create_transaction_request' is set
@@ -803,6 +1662,10 @@ class TransactionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.createTransaction, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/transactions';
         $formParams = [];
@@ -812,6 +1675,10 @@ class TransactionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -885,20 +1752,373 @@ class TransactionsApi
     }
 
     /**
+     * Operation getDispute
+     *
+     * Retrieve a dispute
+     *
+     * @param  string $dispute_id dispute_id (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDispute'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\GetDispute200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function getDispute($dispute_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getDispute'][0])
+    {
+        list($response) = $this->getDisputeWithHttpInfo($dispute_id, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation getDisputeWithHttpInfo
+     *
+     * Retrieve a dispute
+     *
+     * @param  string $dispute_id (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDispute'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\GetDispute200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function getDisputeWithHttpInfo($dispute_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getDispute'][0])
+    {
+        $request = $this->getDisputeRequest($dispute_id, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\GetDispute200Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\GetDispute200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\GetDispute200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation getDisputeAsync
+     *
+     * Retrieve a dispute
+     *
+     * @param  string $dispute_id (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDispute'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function getDisputeAsync($dispute_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getDispute'][0])
+    {
+        return $this->getDisputeAsyncWithHttpInfo($dispute_id, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation getDisputeAsyncWithHttpInfo
+     *
+     * Retrieve a dispute
+     *
+     * @param  string $dispute_id (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDispute'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function getDisputeAsyncWithHttpInfo($dispute_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getDispute'][0])
+    {
+        $returnType = '\Selectwin\Model\GetDispute200Response';
+        $request = $this->getDisputeRequest($dispute_id, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'getDispute'
+     *
+     * @param  string $dispute_id (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getDispute'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function getDisputeRequest($dispute_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getDispute'][0])
+    {
+
+        // verify the required parameter 'dispute_id' is set
+        if ($dispute_id === null || (is_array($dispute_id) && count($dispute_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $dispute_id when calling getDispute'
+            );
+        }
+        if (strlen($dispute_id) > 50) {
+            throw new \InvalidArgumentException('invalid length for "$dispute_id" when calling TransactionsApi.getDispute, must be smaller than or equal to 50.');
+        }
+        if (strlen($dispute_id) < 1) {
+            throw new \InvalidArgumentException('invalid length for "$dispute_id" when calling TransactionsApi.getDispute, must be bigger than or equal to 1.');
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.getDispute, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/disputes/{disputeId}';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($dispute_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'disputeId' . '}',
+                ObjectSerializer::toPathValue($dispute_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'GET',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
      * Operation getTransaction
      *
      * Retrieve a transaction
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getTransaction'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetTransaction200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getTransaction($transaction_id, string $contentType = self::contentTypes['getTransaction'][0])
+    public function getTransaction($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getTransaction'][0])
     {
-        list($response) = $this->getTransactionWithHttpInfo($transaction_id, $contentType);
+        list($response) = $this->getTransactionWithHttpInfo($transaction_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -908,15 +2128,16 @@ class TransactionsApi
      * Retrieve a transaction
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getTransaction'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetTransaction200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getTransactionWithHttpInfo($transaction_id, string $contentType = self::contentTypes['getTransaction'][0])
+    public function getTransactionWithHttpInfo($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getTransaction'][0])
     {
-        $request = $this->getTransactionRequest($transaction_id, $contentType);
+        $request = $this->getTransactionRequest($transaction_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1049,14 +2270,15 @@ class TransactionsApi
      * Retrieve a transaction
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getTransactionAsync($transaction_id, string $contentType = self::contentTypes['getTransaction'][0])
+    public function getTransactionAsync($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getTransaction'][0])
     {
-        return $this->getTransactionAsyncWithHttpInfo($transaction_id, $contentType)
+        return $this->getTransactionAsyncWithHttpInfo($transaction_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1070,15 +2292,16 @@ class TransactionsApi
      * Retrieve a transaction
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getTransactionAsyncWithHttpInfo($transaction_id, string $contentType = self::contentTypes['getTransaction'][0])
+    public function getTransactionAsyncWithHttpInfo($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getTransaction'][0])
     {
         $returnType = '\Selectwin\Model\GetTransaction200Response';
-        $request = $this->getTransactionRequest($transaction_id, $contentType);
+        $request = $this->getTransactionRequest($transaction_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1120,12 +2343,13 @@ class TransactionsApi
      * Create request for operation 'getTransaction'
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getTransactionRequest($transaction_id, string $contentType = self::contentTypes['getTransaction'][0])
+    public function getTransactionRequest($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getTransaction'][0])
     {
 
         // verify the required parameter 'transaction_id' is set
@@ -1138,6 +2362,10 @@ class TransactionsApi
             throw new \InvalidArgumentException("invalid value for \"transaction_id\" when calling TransactionsApi.getTransaction, must conform to the pattern /^(tra|trx)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.getTransaction, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/transactions/{transactionId}';
         $formParams = [];
@@ -1147,6 +2375,877 @@ class TransactionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($transaction_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'transactionId' . '}',
+                ObjectSerializer::toPathValue($transaction_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'GET',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation listDisputes
+     *
+     * List disputes
+     *
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $status Only the open (undecided) or only the closed disputes. (optional)
+     * @param  string|null $outcome Only the disputes decided this way. (optional)
+     * @param  string|null $transaction_id Only the disputes of this transaction. (optional)
+     * @param  string|null $customer_id Only the disputes of this customer&#39;s transactions. (optional)
+     * @param  \DateTime|null $openedrangegte Lower bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $openedrangelte Upper bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangegte Lower bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangelte Upper bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listDisputes'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\ListDisputes200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function listDisputes($limit = 20, $offset = 0, $sort = null, $status = null, $outcome = null, $transaction_id = null, $customer_id = null, $openedrangegte = null, $openedrangelte = null, $updatedrangegte = null, $updatedrangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listDisputes'][0])
+    {
+        list($response) = $this->listDisputesWithHttpInfo($limit, $offset, $sort, $status, $outcome, $transaction_id, $customer_id, $openedrangegte, $openedrangelte, $updatedrangegte, $updatedrangelte, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation listDisputesWithHttpInfo
+     *
+     * List disputes
+     *
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $status Only the open (undecided) or only the closed disputes. (optional)
+     * @param  string|null $outcome Only the disputes decided this way. (optional)
+     * @param  string|null $transaction_id Only the disputes of this transaction. (optional)
+     * @param  string|null $customer_id Only the disputes of this customer&#39;s transactions. (optional)
+     * @param  \DateTime|null $openedrangegte Lower bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $openedrangelte Upper bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangegte Lower bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangelte Upper bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listDisputes'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\ListDisputes200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function listDisputesWithHttpInfo($limit = 20, $offset = 0, $sort = null, $status = null, $outcome = null, $transaction_id = null, $customer_id = null, $openedrangegte = null, $openedrangelte = null, $updatedrangegte = null, $updatedrangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listDisputes'][0])
+    {
+        $request = $this->listDisputesRequest($limit, $offset, $sort, $status, $outcome, $transaction_id, $customer_id, $openedrangegte, $openedrangelte, $updatedrangegte, $updatedrangelte, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListDisputes200Response',
+                        $request,
+                        $response,
+                    );
+                case 400:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\ListDisputes200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListDisputes200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 400:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation listDisputesAsync
+     *
+     * List disputes
+     *
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $status Only the open (undecided) or only the closed disputes. (optional)
+     * @param  string|null $outcome Only the disputes decided this way. (optional)
+     * @param  string|null $transaction_id Only the disputes of this transaction. (optional)
+     * @param  string|null $customer_id Only the disputes of this customer&#39;s transactions. (optional)
+     * @param  \DateTime|null $openedrangegte Lower bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $openedrangelte Upper bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangegte Lower bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangelte Upper bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listDisputes'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function listDisputesAsync($limit = 20, $offset = 0, $sort = null, $status = null, $outcome = null, $transaction_id = null, $customer_id = null, $openedrangegte = null, $openedrangelte = null, $updatedrangegte = null, $updatedrangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listDisputes'][0])
+    {
+        return $this->listDisputesAsyncWithHttpInfo($limit, $offset, $sort, $status, $outcome, $transaction_id, $customer_id, $openedrangegte, $openedrangelte, $updatedrangegte, $updatedrangelte, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation listDisputesAsyncWithHttpInfo
+     *
+     * List disputes
+     *
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $status Only the open (undecided) or only the closed disputes. (optional)
+     * @param  string|null $outcome Only the disputes decided this way. (optional)
+     * @param  string|null $transaction_id Only the disputes of this transaction. (optional)
+     * @param  string|null $customer_id Only the disputes of this customer&#39;s transactions. (optional)
+     * @param  \DateTime|null $openedrangegte Lower bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $openedrangelte Upper bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangegte Lower bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangelte Upper bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listDisputes'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function listDisputesAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $status = null, $outcome = null, $transaction_id = null, $customer_id = null, $openedrangegte = null, $openedrangelte = null, $updatedrangegte = null, $updatedrangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listDisputes'][0])
+    {
+        $returnType = '\Selectwin\Model\ListDisputes200Response';
+        $request = $this->listDisputesRequest($limit, $offset, $sort, $status, $outcome, $transaction_id, $customer_id, $openedrangegte, $openedrangelte, $updatedrangegte, $updatedrangelte, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'listDisputes'
+     *
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $status Only the open (undecided) or only the closed disputes. (optional)
+     * @param  string|null $outcome Only the disputes decided this way. (optional)
+     * @param  string|null $transaction_id Only the disputes of this transaction. (optional)
+     * @param  string|null $customer_id Only the disputes of this customer&#39;s transactions. (optional)
+     * @param  \DateTime|null $openedrangegte Lower bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $openedrangelte Upper bound (inclusive, ISO instant) on &#x60;openedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangegte Lower bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  \DateTime|null $updatedrangelte Upper bound (inclusive, ISO instant) on &#x60;updatedAt&#x60; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listDisputes'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function listDisputesRequest($limit = 20, $offset = 0, $sort = null, $status = null, $outcome = null, $transaction_id = null, $customer_id = null, $openedrangegte = null, $openedrangelte = null, $updatedrangegte = null, $updatedrangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listDisputes'][0])
+    {
+
+        if ($limit !== null && $limit > 100) {
+            throw new \InvalidArgumentException('invalid value for "$limit" when calling TransactionsApi.listDisputes, must be smaller than or equal to 100.');
+        }
+        if ($limit !== null && $limit < 1) {
+            throw new \InvalidArgumentException('invalid value for "$limit" when calling TransactionsApi.listDisputes, must be bigger than or equal to 1.');
+        }
+        
+        if ($offset !== null && $offset < 0) {
+            throw new \InvalidArgumentException('invalid value for "$offset" when calling TransactionsApi.listDisputes, must be bigger than or equal to 0.');
+        }
+        
+
+
+
+        if ($transaction_id !== null && !preg_match("/^(tra|trx)_.+$/", $transaction_id)) {
+            throw new \InvalidArgumentException("invalid value for \"transaction_id\" when calling TransactionsApi.listDisputes, must conform to the pattern /^(tra|trx)_.+$/.");
+        }
+        
+        if ($customer_id !== null && !preg_match("/^(cus)_.+$/", $customer_id)) {
+            throw new \InvalidArgumentException("invalid value for \"customer_id\" when calling TransactionsApi.listDisputes, must conform to the pattern /^(cus)_.+$/.");
+        }
+        
+        if ($openedrangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $openedrangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"openedrangegte\" when calling TransactionsApi.listDisputes, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($openedrangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $openedrangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"openedrangelte\" when calling TransactionsApi.listDisputes, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($updatedrangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $updatedrangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"updatedrangegte\" when calling TransactionsApi.listDisputes, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($updatedrangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $updatedrangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"updatedrangelte\" when calling TransactionsApi.listDisputes, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.listDisputes, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/disputes';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $limit,
+            'limit', // param base name
+            'integer', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $offset,
+            'offset', // param base name
+            'integer', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $sort,
+            'sort', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $status,
+            'status', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $outcome,
+            'outcome', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $transaction_id,
+            'transactionId', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $customer_id,
+            'customerId', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $openedrangegte,
+            'openedrangegte', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $openedrangelte,
+            'openedrangelte', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $updatedrangegte,
+            'updatedrangegte', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $updatedrangelte,
+            'updatedrangelte', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'GET',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation listTransactionRefunds
+     *
+     * List a transaction&#39;s refunds
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactionRefunds'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\ListTransactionRefunds200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function listTransactionRefunds($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactionRefunds'][0])
+    {
+        list($response) = $this->listTransactionRefundsWithHttpInfo($transaction_id, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation listTransactionRefundsWithHttpInfo
+     *
+     * List a transaction&#39;s refunds
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactionRefunds'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\ListTransactionRefunds200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function listTransactionRefundsWithHttpInfo($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactionRefunds'][0])
+    {
+        $request = $this->listTransactionRefundsRequest($transaction_id, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListTransactionRefunds200Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\ListTransactionRefunds200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListTransactionRefunds200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation listTransactionRefundsAsync
+     *
+     * List a transaction&#39;s refunds
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactionRefunds'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function listTransactionRefundsAsync($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactionRefunds'][0])
+    {
+        return $this->listTransactionRefundsAsyncWithHttpInfo($transaction_id, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation listTransactionRefundsAsyncWithHttpInfo
+     *
+     * List a transaction&#39;s refunds
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactionRefunds'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function listTransactionRefundsAsyncWithHttpInfo($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactionRefunds'][0])
+    {
+        $returnType = '\Selectwin\Model\ListTransactionRefunds200Response';
+        $request = $this->listTransactionRefundsRequest($transaction_id, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'listTransactionRefunds'
+     *
+     * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactionRefunds'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function listTransactionRefundsRequest($transaction_id, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactionRefunds'][0])
+    {
+
+        // verify the required parameter 'transaction_id' is set
+        if ($transaction_id === null || (is_array($transaction_id) && count($transaction_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $transaction_id when calling listTransactionRefunds'
+            );
+        }
+        if (!preg_match("/^(tra|trx)_.+$/", $transaction_id)) {
+            throw new \InvalidArgumentException("invalid value for \"transaction_id\" when calling TransactionsApi.listTransactionRefunds, must conform to the pattern /^(tra|trx)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.listTransactionRefunds, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/transactions/{transactionId}/refunds';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($transaction_id !== null) {
@@ -1225,33 +3324,36 @@ class TransactionsApi
      *
      * List transactions
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $status status (optional)
-     * @param  string|null $method method (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (tra_/trx_…) (optional)
-     * @param  string|null $customid customid (optional)
-     * @param  string|null $referenceid referenceid (optional)
-     * @param  string|null $customeremail customeremail (optional)
-     * @param  string|null $source source (optional)
-     * @param  AnyOf|null $ipaddress ipaddress (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order of the list by creation: &#x60;createdAt&#x60; (or &#x60;ascending&#x60;) for the oldest first; any other value keeps the default, newest first (&#x60;-createdAt&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only charges with this status. (optional)
+     * @param  string|null $method Only charges with this payment method. (optional)
+     * @param  string|null $customer_id Only the charges of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $id Only this charge. (optional)
+     * @param  string|null $customid Only the charge with this custom id. (optional)
+     * @param  string|null $referenceid Only the charges with this external reference of yours. (optional)
+     * @param  string|null $customeremail Only the charges of the buyer with this e-mail. (optional)
+     * @param  string|null $customerdocument Only the charges of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $customerphone Only the charges of the buyer with this phone (digits only, with the country code, e.g. &#x60;5511988887777&#x60;). (optional)
+     * @param  string|null $source Only the charges from this source. (optional)
+     * @param  string|null $ipaddress Only the charges made from this IP address. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactions'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListTransactions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listTransactions($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $source = null, $ipaddress = null, string $contentType = self::contentTypes['listTransactions'][0])
+    public function listTransactions($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $customerdocument = null, $customerphone = null, $source = null, $ipaddress = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactions'][0])
     {
-        list($response) = $this->listTransactionsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $source, $ipaddress, $contentType);
+        list($response) = $this->listTransactionsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $customerdocument, $customerphone, $source, $ipaddress, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1260,33 +3362,36 @@ class TransactionsApi
      *
      * List transactions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $method (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (tra_/trx_…) (optional)
-     * @param  string|null $customid (optional)
-     * @param  string|null $referenceid (optional)
-     * @param  string|null $customeremail (optional)
-     * @param  string|null $source (optional)
-     * @param  AnyOf|null $ipaddress (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order of the list by creation: &#x60;createdAt&#x60; (or &#x60;ascending&#x60;) for the oldest first; any other value keeps the default, newest first (&#x60;-createdAt&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only charges with this status. (optional)
+     * @param  string|null $method Only charges with this payment method. (optional)
+     * @param  string|null $customer_id Only the charges of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $id Only this charge. (optional)
+     * @param  string|null $customid Only the charge with this custom id. (optional)
+     * @param  string|null $referenceid Only the charges with this external reference of yours. (optional)
+     * @param  string|null $customeremail Only the charges of the buyer with this e-mail. (optional)
+     * @param  string|null $customerdocument Only the charges of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $customerphone Only the charges of the buyer with this phone (digits only, with the country code, e.g. &#x60;5511988887777&#x60;). (optional)
+     * @param  string|null $source Only the charges from this source. (optional)
+     * @param  string|null $ipaddress Only the charges made from this IP address. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactions'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListTransactions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listTransactionsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $source = null, $ipaddress = null, string $contentType = self::contentTypes['listTransactions'][0])
+    public function listTransactionsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $customerdocument = null, $customerphone = null, $source = null, $ipaddress = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactions'][0])
     {
-        $request = $this->listTransactionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $source, $ipaddress, $contentType);
+        $request = $this->listTransactionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $customerdocument, $customerphone, $source, $ipaddress, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1418,32 +3523,35 @@ class TransactionsApi
      *
      * List transactions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $method (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (tra_/trx_…) (optional)
-     * @param  string|null $customid (optional)
-     * @param  string|null $referenceid (optional)
-     * @param  string|null $customeremail (optional)
-     * @param  string|null $source (optional)
-     * @param  AnyOf|null $ipaddress (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order of the list by creation: &#x60;createdAt&#x60; (or &#x60;ascending&#x60;) for the oldest first; any other value keeps the default, newest first (&#x60;-createdAt&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only charges with this status. (optional)
+     * @param  string|null $method Only charges with this payment method. (optional)
+     * @param  string|null $customer_id Only the charges of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $id Only this charge. (optional)
+     * @param  string|null $customid Only the charge with this custom id. (optional)
+     * @param  string|null $referenceid Only the charges with this external reference of yours. (optional)
+     * @param  string|null $customeremail Only the charges of the buyer with this e-mail. (optional)
+     * @param  string|null $customerdocument Only the charges of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $customerphone Only the charges of the buyer with this phone (digits only, with the country code, e.g. &#x60;5511988887777&#x60;). (optional)
+     * @param  string|null $source Only the charges from this source. (optional)
+     * @param  string|null $ipaddress Only the charges made from this IP address. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listTransactionsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $source = null, $ipaddress = null, string $contentType = self::contentTypes['listTransactions'][0])
+    public function listTransactionsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $customerdocument = null, $customerphone = null, $source = null, $ipaddress = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactions'][0])
     {
-        return $this->listTransactionsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $source, $ipaddress, $contentType)
+        return $this->listTransactionsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $customerdocument, $customerphone, $source, $ipaddress, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1456,33 +3564,36 @@ class TransactionsApi
      *
      * List transactions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $method (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (tra_/trx_…) (optional)
-     * @param  string|null $customid (optional)
-     * @param  string|null $referenceid (optional)
-     * @param  string|null $customeremail (optional)
-     * @param  string|null $source (optional)
-     * @param  AnyOf|null $ipaddress (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order of the list by creation: &#x60;createdAt&#x60; (or &#x60;ascending&#x60;) for the oldest first; any other value keeps the default, newest first (&#x60;-createdAt&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only charges with this status. (optional)
+     * @param  string|null $method Only charges with this payment method. (optional)
+     * @param  string|null $customer_id Only the charges of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $id Only this charge. (optional)
+     * @param  string|null $customid Only the charge with this custom id. (optional)
+     * @param  string|null $referenceid Only the charges with this external reference of yours. (optional)
+     * @param  string|null $customeremail Only the charges of the buyer with this e-mail. (optional)
+     * @param  string|null $customerdocument Only the charges of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $customerphone Only the charges of the buyer with this phone (digits only, with the country code, e.g. &#x60;5511988887777&#x60;). (optional)
+     * @param  string|null $source Only the charges from this source. (optional)
+     * @param  string|null $ipaddress Only the charges made from this IP address. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listTransactionsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $source = null, $ipaddress = null, string $contentType = self::contentTypes['listTransactions'][0])
+    public function listTransactionsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $customerdocument = null, $customerphone = null, $source = null, $ipaddress = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactions'][0])
     {
         $returnType = '\Selectwin\Model\ListTransactions200Response';
-        $request = $this->listTransactionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $source, $ipaddress, $contentType);
+        $request = $this->listTransactionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $id, $customid, $referenceid, $customeremail, $customerdocument, $customerphone, $source, $ipaddress, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1523,30 +3634,33 @@ class TransactionsApi
     /**
      * Create request for operation 'listTransactions'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $method (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (tra_/trx_…) (optional)
-     * @param  string|null $customid (optional)
-     * @param  string|null $referenceid (optional)
-     * @param  string|null $customeremail (optional)
-     * @param  string|null $source (optional)
-     * @param  AnyOf|null $ipaddress (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order of the list by creation: &#x60;createdAt&#x60; (or &#x60;ascending&#x60;) for the oldest first; any other value keeps the default, newest first (&#x60;-createdAt&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only charges with this status. (optional)
+     * @param  string|null $method Only charges with this payment method. (optional)
+     * @param  string|null $customer_id Only the charges of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $id Only this charge. (optional)
+     * @param  string|null $customid Only the charge with this custom id. (optional)
+     * @param  string|null $referenceid Only the charges with this external reference of yours. (optional)
+     * @param  string|null $customeremail Only the charges of the buyer with this e-mail. (optional)
+     * @param  string|null $customerdocument Only the charges of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $customerphone Only the charges of the buyer with this phone (digits only, with the country code, e.g. &#x60;5511988887777&#x60;). (optional)
+     * @param  string|null $source Only the charges from this source. (optional)
+     * @param  string|null $ipaddress Only the charges made from this IP address. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listTransactions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listTransactionsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $source = null, $ipaddress = null, string $contentType = self::contentTypes['listTransactions'][0])
+    public function listTransactionsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $id = null, $customid = null, $referenceid = null, $customeremail = null, $customerdocument = null, $customerphone = null, $source = null, $ipaddress = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listTransactions'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -1562,10 +3676,22 @@ class TransactionsApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling TransactionsApi.listTransactions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling TransactionsApi.listTransactions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling TransactionsApi.listTransactions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling TransactionsApi.listTransactions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
 
 
         if ($customer_id !== null && !preg_match("/^(cus)_.+$/", $customer_id)) {
@@ -1588,12 +3714,39 @@ class TransactionsApi
             throw new \InvalidArgumentException('invalid length for "$referenceid" when calling TransactionsApi.listTransactions, must be smaller than or equal to 255.');
         }
         
-
+        if ($customeremail !== null && !preg_match("/^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$/", $customeremail)) {
+            throw new \InvalidArgumentException("invalid value for \"customeremail\" when calling TransactionsApi.listTransactions, must conform to the pattern /^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$/.");
+        }
+        
+        if ($customerdocument !== null && strlen($customerdocument) > 20) {
+            throw new \InvalidArgumentException('invalid length for "$customerdocument" when calling TransactionsApi.listTransactions, must be smaller than or equal to 20.');
+        }
+        if ($customerdocument !== null && strlen($customerdocument) < 11) {
+            throw new \InvalidArgumentException('invalid length for "$customerdocument" when calling TransactionsApi.listTransactions, must be bigger than or equal to 11.');
+        }
+        if ($customerdocument !== null && !preg_match("/^\\d+$/", $customerdocument)) {
+            throw new \InvalidArgumentException("invalid value for \"customerdocument\" when calling TransactionsApi.listTransactions, must conform to the pattern /^\\d+$/.");
+        }
+        
+        if ($customerphone !== null && strlen($customerphone) > 15) {
+            throw new \InvalidArgumentException('invalid length for "$customerphone" when calling TransactionsApi.listTransactions, must be smaller than or equal to 15.');
+        }
+        if ($customerphone !== null && strlen($customerphone) < 10) {
+            throw new \InvalidArgumentException('invalid length for "$customerphone" when calling TransactionsApi.listTransactions, must be bigger than or equal to 10.');
+        }
+        if ($customerphone !== null && !preg_match("/^\\d+$/", $customerphone)) {
+            throw new \InvalidArgumentException("invalid value for \"customerphone\" when calling TransactionsApi.listTransactions, must conform to the pattern /^\\d+$/.");
+        }
+        
         if ($source !== null && strlen($source) > 20) {
             throw new \InvalidArgumentException('invalid length for "$source" when calling TransactionsApi.listTransactions, must be smaller than or equal to 20.');
         }
         
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.listTransactions, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/transactions';
         $formParams = [];
@@ -1748,6 +3901,24 @@ class TransactionsApi
         ) ?? []);
         // query params
         $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $customerdocument,
+            'customerdocument', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $customerphone,
+            'customerphone', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
             $source,
             'source', // param base name
             'string', // openApiType
@@ -1765,6 +3936,10 @@ class TransactionsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -1837,15 +4012,16 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\RefundTransactionRequest $refund_transaction_request refund_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['refundTransaction'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function refundTransaction($transaction_id, $refund_transaction_request, string $contentType = self::contentTypes['refundTransaction'][0])
+    public function refundTransaction($transaction_id, $refund_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['refundTransaction'][0])
     {
-        list($response) = $this->refundTransactionWithHttpInfo($transaction_id, $refund_transaction_request, $contentType);
+        list($response) = $this->refundTransactionWithHttpInfo($transaction_id, $refund_transaction_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1856,15 +4032,16 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\RefundTransactionRequest $refund_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['refundTransaction'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\RefundTransaction202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function refundTransactionWithHttpInfo($transaction_id, $refund_transaction_request, string $contentType = self::contentTypes['refundTransaction'][0])
+    public function refundTransactionWithHttpInfo($transaction_id, $refund_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['refundTransaction'][0])
     {
-        $request = $this->refundTransactionRequest($transaction_id, $refund_transaction_request, $contentType);
+        $request = $this->refundTransactionRequest($transaction_id, $refund_transaction_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1909,6 +4086,12 @@ class TransactionsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -1982,6 +4165,14 @@ class TransactionsApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 422:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -2012,14 +4203,15 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\RefundTransactionRequest $refund_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['refundTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function refundTransactionAsync($transaction_id, $refund_transaction_request, string $contentType = self::contentTypes['refundTransaction'][0])
+    public function refundTransactionAsync($transaction_id, $refund_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['refundTransaction'][0])
     {
-        return $this->refundTransactionAsyncWithHttpInfo($transaction_id, $refund_transaction_request, $contentType)
+        return $this->refundTransactionAsyncWithHttpInfo($transaction_id, $refund_transaction_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2034,15 +4226,16 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\RefundTransactionRequest $refund_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['refundTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function refundTransactionAsyncWithHttpInfo($transaction_id, $refund_transaction_request, string $contentType = self::contentTypes['refundTransaction'][0])
+    public function refundTransactionAsyncWithHttpInfo($transaction_id, $refund_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['refundTransaction'][0])
     {
         $returnType = '\Selectwin\Model\RefundTransaction202Response';
-        $request = $this->refundTransactionRequest($transaction_id, $refund_transaction_request, $contentType);
+        $request = $this->refundTransactionRequest($transaction_id, $refund_transaction_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2085,12 +4278,13 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\RefundTransactionRequest $refund_transaction_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['refundTransaction'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function refundTransactionRequest($transaction_id, $refund_transaction_request, string $contentType = self::contentTypes['refundTransaction'][0])
+    public function refundTransactionRequest($transaction_id, $refund_transaction_request, $x_selectwin_account = null, string $contentType = self::contentTypes['refundTransaction'][0])
     {
 
         // verify the required parameter 'transaction_id' is set
@@ -2110,6 +4304,10 @@ class TransactionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.refundTransaction, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/transactions/{transactionId}/refund';
         $formParams = [];
@@ -2119,6 +4317,10 @@ class TransactionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($transaction_id !== null) {
@@ -2200,21 +4402,381 @@ class TransactionsApi
     }
 
     /**
+     * Operation searchTransactions
+     *
+     * Search transactions by buyer
+     *
+     * @param  \Selectwin\Model\SearchTransactionsRequest $search_transactions_request search_transactions_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['searchTransactions'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\SearchTransactions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function searchTransactions($search_transactions_request, $x_selectwin_account = null, string $contentType = self::contentTypes['searchTransactions'][0])
+    {
+        list($response) = $this->searchTransactionsWithHttpInfo($search_transactions_request, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation searchTransactionsWithHttpInfo
+     *
+     * Search transactions by buyer
+     *
+     * @param  \Selectwin\Model\SearchTransactionsRequest $search_transactions_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['searchTransactions'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\SearchTransactions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function searchTransactionsWithHttpInfo($search_transactions_request, $x_selectwin_account = null, string $contentType = self::contentTypes['searchTransactions'][0])
+    {
+        $request = $this->searchTransactionsRequest($search_transactions_request, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\SearchTransactions200Response',
+                        $request,
+                        $response,
+                    );
+                case 400:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\SearchTransactions200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\SearchTransactions200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 400:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation searchTransactionsAsync
+     *
+     * Search transactions by buyer
+     *
+     * @param  \Selectwin\Model\SearchTransactionsRequest $search_transactions_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['searchTransactions'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function searchTransactionsAsync($search_transactions_request, $x_selectwin_account = null, string $contentType = self::contentTypes['searchTransactions'][0])
+    {
+        return $this->searchTransactionsAsyncWithHttpInfo($search_transactions_request, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation searchTransactionsAsyncWithHttpInfo
+     *
+     * Search transactions by buyer
+     *
+     * @param  \Selectwin\Model\SearchTransactionsRequest $search_transactions_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['searchTransactions'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function searchTransactionsAsyncWithHttpInfo($search_transactions_request, $x_selectwin_account = null, string $contentType = self::contentTypes['searchTransactions'][0])
+    {
+        $returnType = '\Selectwin\Model\SearchTransactions200Response';
+        $request = $this->searchTransactionsRequest($search_transactions_request, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'searchTransactions'
+     *
+     * @param  \Selectwin\Model\SearchTransactionsRequest $search_transactions_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['searchTransactions'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function searchTransactionsRequest($search_transactions_request, $x_selectwin_account = null, string $contentType = self::contentTypes['searchTransactions'][0])
+    {
+
+        // verify the required parameter 'search_transactions_request' is set
+        if ($search_transactions_request === null || (is_array($search_transactions_request) && count($search_transactions_request) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $search_transactions_request when calling searchTransactions'
+            );
+        }
+
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.searchTransactions, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/transactions/search';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (isset($search_transactions_request)) {
+            if (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the body
+                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($search_transactions_request));
+            } else {
+                $httpBody = $search_transactions_request;
+            }
+        } elseif (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'POST',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
      * Operation submitTransactionDispute
      *
      * Submit dispute defense evidence
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\SubmitTransactionDisputeRequest $submit_transaction_dispute_request submit_transaction_dispute_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitTransactionDispute'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetTransaction200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function submitTransactionDispute($transaction_id, $submit_transaction_dispute_request, string $contentType = self::contentTypes['submitTransactionDispute'][0])
+    public function submitTransactionDispute($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitTransactionDispute'][0])
     {
-        list($response) = $this->submitTransactionDisputeWithHttpInfo($transaction_id, $submit_transaction_dispute_request, $contentType);
+        list($response) = $this->submitTransactionDisputeWithHttpInfo($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2225,15 +4787,16 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\SubmitTransactionDisputeRequest $submit_transaction_dispute_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitTransactionDispute'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetTransaction200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function submitTransactionDisputeWithHttpInfo($transaction_id, $submit_transaction_dispute_request, string $contentType = self::contentTypes['submitTransactionDispute'][0])
+    public function submitTransactionDisputeWithHttpInfo($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitTransactionDispute'][0])
     {
-        $request = $this->submitTransactionDisputeRequest($transaction_id, $submit_transaction_dispute_request, $contentType);
+        $request = $this->submitTransactionDisputeRequest($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2395,14 +4958,15 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\SubmitTransactionDisputeRequest $submit_transaction_dispute_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitTransactionDispute'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function submitTransactionDisputeAsync($transaction_id, $submit_transaction_dispute_request, string $contentType = self::contentTypes['submitTransactionDispute'][0])
+    public function submitTransactionDisputeAsync($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitTransactionDispute'][0])
     {
-        return $this->submitTransactionDisputeAsyncWithHttpInfo($transaction_id, $submit_transaction_dispute_request, $contentType)
+        return $this->submitTransactionDisputeAsyncWithHttpInfo($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2417,15 +4981,16 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\SubmitTransactionDisputeRequest $submit_transaction_dispute_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitTransactionDispute'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function submitTransactionDisputeAsyncWithHttpInfo($transaction_id, $submit_transaction_dispute_request, string $contentType = self::contentTypes['submitTransactionDispute'][0])
+    public function submitTransactionDisputeAsyncWithHttpInfo($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitTransactionDispute'][0])
     {
         $returnType = '\Selectwin\Model\GetTransaction200Response';
-        $request = $this->submitTransactionDisputeRequest($transaction_id, $submit_transaction_dispute_request, $contentType);
+        $request = $this->submitTransactionDisputeRequest($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2468,12 +5033,13 @@ class TransactionsApi
      *
      * @param  string $transaction_id Public identifier (tra_/trx_…) (required)
      * @param  \Selectwin\Model\SubmitTransactionDisputeRequest $submit_transaction_dispute_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitTransactionDispute'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function submitTransactionDisputeRequest($transaction_id, $submit_transaction_dispute_request, string $contentType = self::contentTypes['submitTransactionDispute'][0])
+    public function submitTransactionDisputeRequest($transaction_id, $submit_transaction_dispute_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitTransactionDispute'][0])
     {
 
         // verify the required parameter 'transaction_id' is set
@@ -2493,6 +5059,10 @@ class TransactionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling TransactionsApi.submitTransactionDispute, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/transactions/{transactionId}/dispute';
         $formParams = [];
@@ -2502,6 +5072,10 @@ class TransactionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($transaction_id !== null) {

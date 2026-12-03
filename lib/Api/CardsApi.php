@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -141,15 +141,16 @@ class CardsApi
      * Create a card
      *
      * @param  \Selectwin\Model\CreateCardRequest $create_card_request create_card_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCard'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetCustomer200ResponseCardsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createCard($create_card_request, string $contentType = self::contentTypes['createCard'][0])
+    public function createCard($create_card_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCard'][0])
     {
-        list($response) = $this->createCardWithHttpInfo($create_card_request, $contentType);
+        list($response) = $this->createCardWithHttpInfo($create_card_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -159,15 +160,16 @@ class CardsApi
      * Create a card
      *
      * @param  \Selectwin\Model\CreateCardRequest $create_card_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCard'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetCustomer200ResponseCardsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createCardWithHttpInfo($create_card_request, string $contentType = self::contentTypes['createCard'][0])
+    public function createCardWithHttpInfo($create_card_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCard'][0])
     {
-        $request = $this->createCardRequest($create_card_request, $contentType);
+        $request = $this->createCardRequest($create_card_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -328,14 +330,15 @@ class CardsApi
      * Create a card
      *
      * @param  \Selectwin\Model\CreateCardRequest $create_card_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCardAsync($create_card_request, string $contentType = self::contentTypes['createCard'][0])
+    public function createCardAsync($create_card_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCard'][0])
     {
-        return $this->createCardAsyncWithHttpInfo($create_card_request, $contentType)
+        return $this->createCardAsyncWithHttpInfo($create_card_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -349,15 +352,16 @@ class CardsApi
      * Create a card
      *
      * @param  \Selectwin\Model\CreateCardRequest $create_card_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCardAsyncWithHttpInfo($create_card_request, string $contentType = self::contentTypes['createCard'][0])
+    public function createCardAsyncWithHttpInfo($create_card_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCard'][0])
     {
         $returnType = '\Selectwin\Model\GetCustomer200ResponseCardsInner';
-        $request = $this->createCardRequest($create_card_request, $contentType);
+        $request = $this->createCardRequest($create_card_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -399,12 +403,13 @@ class CardsApi
      * Create request for operation 'createCard'
      *
      * @param  \Selectwin\Model\CreateCardRequest $create_card_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createCardRequest($create_card_request, string $contentType = self::contentTypes['createCard'][0])
+    public function createCardRequest($create_card_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCard'][0])
     {
 
         // verify the required parameter 'create_card_request' is set
@@ -414,6 +419,10 @@ class CardsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CardsApi.createCard, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/cards';
         $formParams = [];
@@ -423,6 +432,10 @@ class CardsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -501,15 +514,16 @@ class CardsApi
      * Delete a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCard'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteCard($card_id, string $contentType = self::contentTypes['deleteCard'][0])
+    public function deleteCard($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCard'][0])
     {
-        list($response) = $this->deleteCardWithHttpInfo($card_id, $contentType);
+        list($response) = $this->deleteCardWithHttpInfo($card_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -519,15 +533,16 @@ class CardsApi
      * Delete a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCard'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteCardWithHttpInfo($card_id, string $contentType = self::contentTypes['deleteCard'][0])
+    public function deleteCardWithHttpInfo($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCard'][0])
     {
-        $request = $this->deleteCardRequest($card_id, $contentType);
+        $request = $this->deleteCardRequest($card_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -660,14 +675,15 @@ class CardsApi
      * Delete a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCardAsync($card_id, string $contentType = self::contentTypes['deleteCard'][0])
+    public function deleteCardAsync($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCard'][0])
     {
-        return $this->deleteCardAsyncWithHttpInfo($card_id, $contentType)
+        return $this->deleteCardAsyncWithHttpInfo($card_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -681,15 +697,16 @@ class CardsApi
      * Delete a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCardAsyncWithHttpInfo($card_id, string $contentType = self::contentTypes['deleteCard'][0])
+    public function deleteCardAsyncWithHttpInfo($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCard'][0])
     {
         $returnType = '\Selectwin\Model\DeleteCustomer200Response';
-        $request = $this->deleteCardRequest($card_id, $contentType);
+        $request = $this->deleteCardRequest($card_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -731,12 +748,13 @@ class CardsApi
      * Create request for operation 'deleteCard'
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteCardRequest($card_id, string $contentType = self::contentTypes['deleteCard'][0])
+    public function deleteCardRequest($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCard'][0])
     {
 
         // verify the required parameter 'card_id' is set
@@ -749,6 +767,10 @@ class CardsApi
             throw new \InvalidArgumentException("invalid value for \"card_id\" when calling CardsApi.deleteCard, must conform to the pattern /^(card)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CardsApi.deleteCard, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/cards/{cardId}';
         $formParams = [];
@@ -758,6 +780,10 @@ class CardsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($card_id !== null) {
@@ -837,15 +863,16 @@ class CardsApi
      * Retrieve a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCard'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetCustomer200ResponseCardsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getCard($card_id, string $contentType = self::contentTypes['getCard'][0])
+    public function getCard($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCard'][0])
     {
-        list($response) = $this->getCardWithHttpInfo($card_id, $contentType);
+        list($response) = $this->getCardWithHttpInfo($card_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -855,15 +882,16 @@ class CardsApi
      * Retrieve a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCard'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetCustomer200ResponseCardsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getCardWithHttpInfo($card_id, string $contentType = self::contentTypes['getCard'][0])
+    public function getCardWithHttpInfo($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCard'][0])
     {
-        $request = $this->getCardRequest($card_id, $contentType);
+        $request = $this->getCardRequest($card_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1010,14 +1038,15 @@ class CardsApi
      * Retrieve a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCardAsync($card_id, string $contentType = self::contentTypes['getCard'][0])
+    public function getCardAsync($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCard'][0])
     {
-        return $this->getCardAsyncWithHttpInfo($card_id, $contentType)
+        return $this->getCardAsyncWithHttpInfo($card_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1031,15 +1060,16 @@ class CardsApi
      * Retrieve a card
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCardAsyncWithHttpInfo($card_id, string $contentType = self::contentTypes['getCard'][0])
+    public function getCardAsyncWithHttpInfo($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCard'][0])
     {
         $returnType = '\Selectwin\Model\GetCustomer200ResponseCardsInner';
-        $request = $this->getCardRequest($card_id, $contentType);
+        $request = $this->getCardRequest($card_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1081,12 +1111,13 @@ class CardsApi
      * Create request for operation 'getCard'
      *
      * @param  string $card_id Public identifier (card_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCard'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getCardRequest($card_id, string $contentType = self::contentTypes['getCard'][0])
+    public function getCardRequest($card_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCard'][0])
     {
 
         // verify the required parameter 'card_id' is set
@@ -1099,6 +1130,10 @@ class CardsApi
             throw new \InvalidArgumentException("invalid value for \"card_id\" when calling CardsApi.getCard, must conform to the pattern /^(card)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CardsApi.getCard, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/cards/{cardId}';
         $formParams = [];
@@ -1108,6 +1143,10 @@ class CardsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($card_id !== null) {
@@ -1186,25 +1225,26 @@ class CardsApi
      *
      * List cards
      *
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  int|null $limit limit (optional, default to 10)
-     * @param  int|null $offset offset (optional, default to 0)
-     * @param  string|null $sort sort (optional, default to 'ascending')
-     * @param  string|null $holderid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (card_…) (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 10)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  string|null $holderid Only the cards of this customer. (optional)
+     * @param  string|null $id Only this card. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCards'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListCards200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listCards($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, string $contentType = self::contentTypes['listCards'][0])
+    public function listCards($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCards'][0])
     {
-        list($response) = $this->listCardsWithHttpInfo($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $contentType);
+        list($response) = $this->listCardsWithHttpInfo($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1213,25 +1253,26 @@ class CardsApi
      *
      * List cards
      *
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  int|null $limit (optional, default to 10)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  string|null $holderid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (card_…) (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 10)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  string|null $holderid Only the cards of this customer. (optional)
+     * @param  string|null $id Only this card. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCards'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListCards200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listCardsWithHttpInfo($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, string $contentType = self::contentTypes['listCards'][0])
+    public function listCardsWithHttpInfo($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCards'][0])
     {
-        $request = $this->listCardsRequest($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $contentType);
+        $request = $this->listCardsRequest($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1363,24 +1404,25 @@ class CardsApi
      *
      * List cards
      *
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  int|null $limit (optional, default to 10)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  string|null $holderid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (card_…) (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 10)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  string|null $holderid Only the cards of this customer. (optional)
+     * @param  string|null $id Only this card. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCards'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCardsAsync($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, string $contentType = self::contentTypes['listCards'][0])
+    public function listCardsAsync($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCards'][0])
     {
-        return $this->listCardsAsyncWithHttpInfo($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $contentType)
+        return $this->listCardsAsyncWithHttpInfo($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1393,25 +1435,26 @@ class CardsApi
      *
      * List cards
      *
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  int|null $limit (optional, default to 10)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  string|null $holderid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (card_…) (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 10)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  string|null $holderid Only the cards of this customer. (optional)
+     * @param  string|null $id Only this card. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCards'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCardsAsyncWithHttpInfo($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, string $contentType = self::contentTypes['listCards'][0])
+    public function listCardsAsyncWithHttpInfo($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCards'][0])
     {
         $returnType = '\Selectwin\Model\ListCards200Response';
-        $request = $this->listCardsRequest($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $contentType);
+        $request = $this->listCardsRequest($daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $limit, $offset, $sort, $holderid, $id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1452,29 +1495,42 @@ class CardsApi
     /**
      * Create request for operation 'listCards'
      *
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  int|null $limit (optional, default to 10)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  string|null $holderid Public identifier (cus_…) (optional)
-     * @param  string|null $id Public identifier (card_…) (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 10)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  string|null $holderid Only the cards of this customer. (optional)
+     * @param  string|null $id Only this card. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCards'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listCardsRequest($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, string $contentType = self::contentTypes['listCards'][0])
+    public function listCardsRequest($daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $limit = 10, $offset = 0, $sort = 'ascending', $holderid = null, $id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCards'][0])
     {
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling CardsApi.listCards, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling CardsApi.listCards, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling CardsApi.listCards, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling CardsApi.listCards, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
         if ($limit !== null && $limit > 100) {
             throw new \InvalidArgumentException('invalid value for "$limit" when calling CardsApi.listCards, must be smaller than or equal to 100.');
         }
@@ -1493,6 +1549,10 @@ class CardsApi
         
         if ($id !== null && !preg_match("/^(card)_.+$/", $id)) {
             throw new \InvalidArgumentException("invalid value for \"id\" when calling CardsApi.listCards, must conform to the pattern /^(card)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CardsApi.listCards, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
         }
         
 
@@ -1594,6 +1654,10 @@ class CardsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 

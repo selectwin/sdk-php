@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -147,15 +147,16 @@ class AddressesApi
      * Create an address
      *
      * @param  \Selectwin\Model\CreateAddressRequest $create_address_request create_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createAddress($create_address_request, string $contentType = self::contentTypes['createAddress'][0])
+    public function createAddress($create_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createAddress'][0])
     {
-        list($response) = $this->createAddressWithHttpInfo($create_address_request, $contentType);
+        list($response) = $this->createAddressWithHttpInfo($create_address_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -165,15 +166,16 @@ class AddressesApi
      * Create an address
      *
      * @param  \Selectwin\Model\CreateAddressRequest $create_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createAddressWithHttpInfo($create_address_request, string $contentType = self::contentTypes['createAddress'][0])
+    public function createAddressWithHttpInfo($create_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createAddress'][0])
     {
-        $request = $this->createAddressRequest($create_address_request, $contentType);
+        $request = $this->createAddressRequest($create_address_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -320,14 +322,15 @@ class AddressesApi
      * Create an address
      *
      * @param  \Selectwin\Model\CreateAddressRequest $create_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createAddressAsync($create_address_request, string $contentType = self::contentTypes['createAddress'][0])
+    public function createAddressAsync($create_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createAddress'][0])
     {
-        return $this->createAddressAsyncWithHttpInfo($create_address_request, $contentType)
+        return $this->createAddressAsyncWithHttpInfo($create_address_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -341,15 +344,16 @@ class AddressesApi
      * Create an address
      *
      * @param  \Selectwin\Model\CreateAddressRequest $create_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createAddressAsyncWithHttpInfo($create_address_request, string $contentType = self::contentTypes['createAddress'][0])
+    public function createAddressAsyncWithHttpInfo($create_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createAddress'][0])
     {
         $returnType = '\Selectwin\Model\GetCustomer200ResponseAddressesInner';
-        $request = $this->createAddressRequest($create_address_request, $contentType);
+        $request = $this->createAddressRequest($create_address_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -391,12 +395,13 @@ class AddressesApi
      * Create request for operation 'createAddress'
      *
      * @param  \Selectwin\Model\CreateAddressRequest $create_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createAddressRequest($create_address_request, string $contentType = self::contentTypes['createAddress'][0])
+    public function createAddressRequest($create_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createAddress'][0])
     {
 
         // verify the required parameter 'create_address_request' is set
@@ -406,6 +411,10 @@ class AddressesApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling AddressesApi.createAddress, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/addresses';
         $formParams = [];
@@ -415,6 +424,10 @@ class AddressesApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -493,15 +506,16 @@ class AddressesApi
      * Delete an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteAddress($address_id, string $contentType = self::contentTypes['deleteAddress'][0])
+    public function deleteAddress($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteAddress'][0])
     {
-        list($response) = $this->deleteAddressWithHttpInfo($address_id, $contentType);
+        list($response) = $this->deleteAddressWithHttpInfo($address_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -511,15 +525,16 @@ class AddressesApi
      * Delete an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteAddressWithHttpInfo($address_id, string $contentType = self::contentTypes['deleteAddress'][0])
+    public function deleteAddressWithHttpInfo($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteAddress'][0])
     {
-        $request = $this->deleteAddressRequest($address_id, $contentType);
+        $request = $this->deleteAddressRequest($address_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -652,14 +667,15 @@ class AddressesApi
      * Delete an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteAddressAsync($address_id, string $contentType = self::contentTypes['deleteAddress'][0])
+    public function deleteAddressAsync($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteAddress'][0])
     {
-        return $this->deleteAddressAsyncWithHttpInfo($address_id, $contentType)
+        return $this->deleteAddressAsyncWithHttpInfo($address_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -673,15 +689,16 @@ class AddressesApi
      * Delete an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteAddressAsyncWithHttpInfo($address_id, string $contentType = self::contentTypes['deleteAddress'][0])
+    public function deleteAddressAsyncWithHttpInfo($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteAddress'][0])
     {
         $returnType = '\Selectwin\Model\DeleteCustomer200Response';
-        $request = $this->deleteAddressRequest($address_id, $contentType);
+        $request = $this->deleteAddressRequest($address_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -723,12 +740,13 @@ class AddressesApi
      * Create request for operation 'deleteAddress'
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteAddressRequest($address_id, string $contentType = self::contentTypes['deleteAddress'][0])
+    public function deleteAddressRequest($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteAddress'][0])
     {
 
         // verify the required parameter 'address_id' is set
@@ -741,6 +759,10 @@ class AddressesApi
             throw new \InvalidArgumentException("invalid value for \"address_id\" when calling AddressesApi.deleteAddress, must conform to the pattern /^(addr|cad|cadm|add)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling AddressesApi.deleteAddress, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/addresses/{addressId}';
         $formParams = [];
@@ -750,6 +772,10 @@ class AddressesApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($address_id !== null) {
@@ -829,15 +855,16 @@ class AddressesApi
      * Retrieve an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getAddress($address_id, string $contentType = self::contentTypes['getAddress'][0])
+    public function getAddress($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getAddress'][0])
     {
-        list($response) = $this->getAddressWithHttpInfo($address_id, $contentType);
+        list($response) = $this->getAddressWithHttpInfo($address_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -847,15 +874,16 @@ class AddressesApi
      * Retrieve an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getAddressWithHttpInfo($address_id, string $contentType = self::contentTypes['getAddress'][0])
+    public function getAddressWithHttpInfo($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getAddress'][0])
     {
-        $request = $this->getAddressRequest($address_id, $contentType);
+        $request = $this->getAddressRequest($address_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -988,14 +1016,15 @@ class AddressesApi
      * Retrieve an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getAddressAsync($address_id, string $contentType = self::contentTypes['getAddress'][0])
+    public function getAddressAsync($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getAddress'][0])
     {
-        return $this->getAddressAsyncWithHttpInfo($address_id, $contentType)
+        return $this->getAddressAsyncWithHttpInfo($address_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1009,15 +1038,16 @@ class AddressesApi
      * Retrieve an address
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getAddressAsyncWithHttpInfo($address_id, string $contentType = self::contentTypes['getAddress'][0])
+    public function getAddressAsyncWithHttpInfo($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getAddress'][0])
     {
         $returnType = '\Selectwin\Model\GetCustomer200ResponseAddressesInner';
-        $request = $this->getAddressRequest($address_id, $contentType);
+        $request = $this->getAddressRequest($address_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1059,12 +1089,13 @@ class AddressesApi
      * Create request for operation 'getAddress'
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getAddressRequest($address_id, string $contentType = self::contentTypes['getAddress'][0])
+    public function getAddressRequest($address_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getAddress'][0])
     {
 
         // verify the required parameter 'address_id' is set
@@ -1077,6 +1108,10 @@ class AddressesApi
             throw new \InvalidArgumentException("invalid value for \"address_id\" when calling AddressesApi.getAddress, must conform to the pattern /^(addr|cad|cadm|add)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling AddressesApi.getAddress, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/addresses/{addressId}';
         $formParams = [];
@@ -1086,6 +1121,10 @@ class AddressesApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($address_id !== null) {
@@ -1164,24 +1203,25 @@ class AddressesApi
      *
      * List addresses
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
-     * @param  string|null $sort sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $customerid Only the addresses of this customer. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAddresses'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListAddresses200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listAddresses($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, string $contentType = self::contentTypes['listAddresses'][0])
+    public function listAddresses($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAddresses'][0])
     {
-        list($response) = $this->listAddressesWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $contentType);
+        list($response) = $this->listAddressesWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1190,24 +1230,25 @@ class AddressesApi
      *
      * List addresses
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $customerid Only the addresses of this customer. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAddresses'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListAddresses200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listAddressesWithHttpInfo($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, string $contentType = self::contentTypes['listAddresses'][0])
+    public function listAddressesWithHttpInfo($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAddresses'][0])
     {
-        $request = $this->listAddressesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $contentType);
+        $request = $this->listAddressesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1339,23 +1380,24 @@ class AddressesApi
      *
      * List addresses
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $customerid Only the addresses of this customer. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAddresses'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listAddressesAsync($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, string $contentType = self::contentTypes['listAddresses'][0])
+    public function listAddressesAsync($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAddresses'][0])
     {
-        return $this->listAddressesAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $contentType)
+        return $this->listAddressesAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1368,24 +1410,25 @@ class AddressesApi
      *
      * List addresses
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $customerid Only the addresses of this customer. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAddresses'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listAddressesAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, string $contentType = self::contentTypes['listAddresses'][0])
+    public function listAddressesAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAddresses'][0])
     {
         $returnType = '\Selectwin\Model\ListAddresses200Response';
-        $request = $this->listAddressesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $contentType);
+        $request = $this->listAddressesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $customerid, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1426,21 +1469,22 @@ class AddressesApi
     /**
      * Create request for operation 'listAddresses'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $customerid Only the addresses of this customer. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAddresses'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listAddressesRequest($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, string $contentType = self::contentTypes['listAddresses'][0])
+    public function listAddressesRequest($limit = 20, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $customerid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAddresses'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -1456,12 +1500,28 @@ class AddressesApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling AddressesApi.listAddresses, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling AddressesApi.listAddresses, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling AddressesApi.listAddresses, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling AddressesApi.listAddresses, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
         if ($customerid !== null && !preg_match("/^(cus)_.+$/", $customerid)) {
             throw new \InvalidArgumentException("invalid value for \"customerid\" when calling AddressesApi.listAddresses, must conform to the pattern /^(cus)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling AddressesApi.listAddresses, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
         }
         
 
@@ -1554,6 +1614,10 @@ class AddressesApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -1626,15 +1690,16 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateAddress($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddress'][0])
+    public function updateAddress($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddress'][0])
     {
-        list($response) = $this->updateAddressWithHttpInfo($address_id, $update_address_request, $contentType);
+        list($response) = $this->updateAddressWithHttpInfo($address_id, $update_address_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1645,15 +1710,16 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddress'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateAddressWithHttpInfo($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddress'][0])
+    public function updateAddressWithHttpInfo($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddress'][0])
     {
-        $request = $this->updateAddressRequest($address_id, $update_address_request, $contentType);
+        $request = $this->updateAddressRequest($address_id, $update_address_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1801,14 +1867,15 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateAddressAsync($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddress'][0])
+    public function updateAddressAsync($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddress'][0])
     {
-        return $this->updateAddressAsyncWithHttpInfo($address_id, $update_address_request, $contentType)
+        return $this->updateAddressAsyncWithHttpInfo($address_id, $update_address_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1823,15 +1890,16 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateAddressAsyncWithHttpInfo($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddress'][0])
+    public function updateAddressAsyncWithHttpInfo($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddress'][0])
     {
         $returnType = '\Selectwin\Model\GetCustomer200ResponseAddressesInner';
-        $request = $this->updateAddressRequest($address_id, $update_address_request, $contentType);
+        $request = $this->updateAddressRequest($address_id, $update_address_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1874,12 +1942,13 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddress'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateAddressRequest($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddress'][0])
+    public function updateAddressRequest($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddress'][0])
     {
 
         // verify the required parameter 'address_id' is set
@@ -1899,6 +1968,10 @@ class AddressesApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling AddressesApi.updateAddress, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/addresses/{addressId}';
         $formParams = [];
@@ -1908,6 +1981,10 @@ class AddressesApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($address_id !== null) {
@@ -1995,15 +2072,16 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddressPatch'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateAddressPatch($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddressPatch'][0])
+    public function updateAddressPatch($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddressPatch'][0])
     {
-        list($response) = $this->updateAddressPatchWithHttpInfo($address_id, $update_address_request, $contentType);
+        list($response) = $this->updateAddressPatchWithHttpInfo($address_id, $update_address_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2014,15 +2092,16 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddressPatch'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetCustomer200ResponseAddressesInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateAddressPatchWithHttpInfo($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddressPatch'][0])
+    public function updateAddressPatchWithHttpInfo($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddressPatch'][0])
     {
-        $request = $this->updateAddressPatchRequest($address_id, $update_address_request, $contentType);
+        $request = $this->updateAddressPatchRequest($address_id, $update_address_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2170,14 +2249,15 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddressPatch'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateAddressPatchAsync($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddressPatch'][0])
+    public function updateAddressPatchAsync($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddressPatch'][0])
     {
-        return $this->updateAddressPatchAsyncWithHttpInfo($address_id, $update_address_request, $contentType)
+        return $this->updateAddressPatchAsyncWithHttpInfo($address_id, $update_address_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2192,15 +2272,16 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddressPatch'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateAddressPatchAsyncWithHttpInfo($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddressPatch'][0])
+    public function updateAddressPatchAsyncWithHttpInfo($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddressPatch'][0])
     {
         $returnType = '\Selectwin\Model\GetCustomer200ResponseAddressesInner';
-        $request = $this->updateAddressPatchRequest($address_id, $update_address_request, $contentType);
+        $request = $this->updateAddressPatchRequest($address_id, $update_address_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2243,12 +2324,13 @@ class AddressesApi
      *
      * @param  string $address_id Public identifier (addr_/cad_/cadm_/add_…) (required)
      * @param  \Selectwin\Model\UpdateAddressRequest $update_address_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateAddressPatch'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateAddressPatchRequest($address_id, $update_address_request, string $contentType = self::contentTypes['updateAddressPatch'][0])
+    public function updateAddressPatchRequest($address_id, $update_address_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateAddressPatch'][0])
     {
 
         // verify the required parameter 'address_id' is set
@@ -2268,6 +2350,10 @@ class AddressesApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling AddressesApi.updateAddressPatch, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/addresses/{addressId}';
         $formParams = [];
@@ -2277,6 +2363,10 @@ class AddressesApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($address_id !== null) {

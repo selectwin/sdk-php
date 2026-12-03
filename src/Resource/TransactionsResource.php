@@ -10,6 +10,16 @@ namespace Selectwin\Resource;
  */
 final class TransactionsResource extends AbstractResource
 {
+    public function addDisputeEvidence(string $id, array|object $body)
+    {
+        return $this->call(fn () => $this->api->addDisputeEvidence($id, $this->model($body, \Selectwin\Model\AddDisputeEvidenceRequest::class)));
+    }
+
+    public function cancel(string $id, array|object $body)
+    {
+        return $this->call(fn () => $this->api->cancelTransaction($id, $this->model($body, \Selectwin\Model\CancelTransactionRequest::class)));
+    }
+
     public function capture(string $id, array|object $body)
     {
         return $this->call(fn () => $this->api->captureTransaction($id, $this->model($body, \Selectwin\Model\CaptureTransactionRequest::class)));
@@ -20,9 +30,30 @@ final class TransactionsResource extends AbstractResource
         return $this->call(fn () => $this->api->createTransaction($this->model($body, \Selectwin\Model\CreateTransactionRequest::class)));
     }
 
+    public function retrieveDispute(string $id)
+    {
+        return $this->call(fn () => $this->api->getDispute($id));
+    }
+
     public function retrieve(string $id)
     {
         return $this->call(fn () => $this->api->getTransaction($id));
+    }
+
+    public function listDisputes(array $params = []): \Selectwin\Pagination\Paginator
+    {
+        $limit = (int) ($params['limit'] ?? 20);
+        $offset = (int) ($params['offset'] ?? 0);
+        return new \Selectwin\Pagination\Paginator(
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listDisputes($l, $o)),
+            $limit,
+            $offset,
+        );
+    }
+
+    public function listRefunds(string $id)
+    {
+        return $this->call(fn () => $this->api->listTransactionRefunds($id));
     }
 
     public function list(array $params = []): \Selectwin\Pagination\Paginator
@@ -39,6 +70,11 @@ final class TransactionsResource extends AbstractResource
     public function refund(string $id, array|object $body)
     {
         return $this->call(fn () => $this->api->refundTransaction($id, $this->model($body, \Selectwin\Model\RefundTransactionRequest::class)));
+    }
+
+    public function search(array|object $body)
+    {
+        return $this->call(fn () => $this->api->searchTransactions($this->model($body, \Selectwin\Model\SearchTransactionsRequest::class)));
     }
 
     public function submitDispute(string $id, array|object $body)

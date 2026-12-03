@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -36,6 +36,7 @@ use \Selectwin\ObjectSerializer;
  * CreateTransaction201ResponseCustomer Class Doc Comment
  *
  * @category Class
+ * @description The buyer; &#x60;null&#x60; when none.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -64,15 +65,15 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
         'email' => 'string',
         'birthdate' => 'string',
         'gender' => 'string',
-        'document' => '\Selectwin\Model\CreateTransaction201ResponseCustomerDocument',
-        'telephone' => '\Selectwin\Model\CreateTransaction201ResponseCustomerTelephone',
+        'document' => '\Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfDocument',
+        'telephone' => '\Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfTelephone',
         'available' => 'bool',
         'delinquent' => 'bool',
         'external_reference' => 'string',
-        'additional_emails' => 'mixed',
-        'metadata' => 'mixed',
-        'updated_at' => 'string',
-        'created_at' => 'string'
+        'additional_emails' => '\Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfAdditionalEmails',
+        'metadata' => '\Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfMetadata',
+        'updated_at' => '\Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfUpdatedAt',
+        'created_at' => '\Selectwin\Model\GetSubAccountClosureRequest200ResponseCreatedAt'
     ];
 
     /**
@@ -117,8 +118,8 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
         'available' => false,
         'delinquent' => false,
         'external_reference' => false,
-        'additional_emails' => true,
-        'metadata' => true,
+        'additional_emails' => false,
+        'metadata' => false,
         'updated_at' => false,
         'created_at' => false
     ];
@@ -476,7 +477,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets first_name
      *
-     * @param string $first_name first_name
+     * @param string $first_name First name.
      *
      * @return self
      */
@@ -503,7 +504,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets last_name
      *
-     * @param string $last_name last_name
+     * @param string $last_name Last name.
      *
      * @return self
      */
@@ -530,7 +531,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets email
      *
-     * @param string $email email
+     * @param string $email E-mail address; `null` when none.
      *
      * @return self
      */
@@ -557,7 +558,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets birthdate
      *
-     * @param string $birthdate birthdate
+     * @param string $birthdate Birth date (`YYYY-MM-DD`); `null` when unknown.
      *
      * @return self
      */
@@ -584,7 +585,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets gender
      *
-     * @param string $gender gender
+     * @param string $gender Gender (`male`, `female`, `other`); `null` when unknown.
      *
      * @return self
      */
@@ -601,7 +602,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Gets document
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerDocument
+     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfDocument
      */
     public function getDocument()
     {
@@ -611,7 +612,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets document
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerDocument $document document
+     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfDocument $document document
      *
      * @return self
      */
@@ -628,7 +629,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Gets telephone
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerTelephone
+     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfTelephone
      */
     public function getTelephone()
     {
@@ -638,7 +639,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets telephone
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerTelephone $telephone telephone
+     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfTelephone $telephone telephone
      *
      * @return self
      */
@@ -665,7 +666,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets available
      *
-     * @param bool $available available
+     * @param bool $available Whether the customer is active and can be charged.
      *
      * @return self
      */
@@ -692,7 +693,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets delinquent
      *
-     * @param bool $delinquent delinquent
+     * @param bool $delinquent Whether the customer has overdue payments.
      *
      * @return self
      */
@@ -719,7 +720,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets external_reference
      *
-     * @param string $external_reference external_reference
+     * @param string $external_reference Your own identifier for this customer; `null` when none.
      *
      * @return self
      */
@@ -736,7 +737,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Gets additional_emails
      *
-     * @return mixed|null
+     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfAdditionalEmails|null
      */
     public function getAdditionalEmails()
     {
@@ -746,21 +747,14 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets additional_emails
      *
-     * @param mixed|null $additional_emails additional_emails
+     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfAdditionalEmails|null $additional_emails additional_emails
      *
      * @return self
      */
     public function setAdditionalEmails($additional_emails)
     {
         if (is_null($additional_emails)) {
-            array_push($this->openAPINullablesSetToNull, 'additional_emails');
-        } else {
-            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
-            $index = array_search('additional_emails', $nullablesSetToNull);
-            if ($index !== FALSE) {
-                unset($nullablesSetToNull[$index]);
-                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
-            }
+            throw new \InvalidArgumentException('non-nullable additional_emails cannot be null');
         }
         $this->container['additional_emails'] = $additional_emails;
 
@@ -770,7 +764,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Gets metadata
      *
-     * @return mixed|null
+     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfMetadata|null
      */
     public function getMetadata()
     {
@@ -780,21 +774,14 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets metadata
      *
-     * @param mixed|null $metadata metadata
+     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfMetadata|null $metadata metadata
      *
      * @return self
      */
     public function setMetadata($metadata)
     {
         if (is_null($metadata)) {
-            array_push($this->openAPINullablesSetToNull, 'metadata');
-        } else {
-            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
-            $index = array_search('metadata', $nullablesSetToNull);
-            if ($index !== FALSE) {
-                unset($nullablesSetToNull[$index]);
-                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
-            }
+            throw new \InvalidArgumentException('non-nullable metadata cannot be null');
         }
         $this->container['metadata'] = $metadata;
 
@@ -804,7 +791,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Gets updated_at
      *
-     * @return string
+     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfUpdatedAt
      */
     public function getUpdatedAt()
     {
@@ -814,7 +801,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfUpdatedAt $updated_at updated_at
      *
      * @return self
      */
@@ -831,7 +818,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Gets created_at
      *
-     * @return string
+     * @return \Selectwin\Model\GetSubAccountClosureRequest200ResponseCreatedAt
      */
     public function getCreatedAt()
     {
@@ -841,7 +828,7 @@ class CreateTransaction201ResponseCustomer implements ModelInterface, ArrayAcces
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param \Selectwin\Model\GetSubAccountClosureRequest200ResponseCreatedAt $created_at created_at
      *
      * @return self
      */

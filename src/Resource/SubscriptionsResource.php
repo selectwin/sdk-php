@@ -126,6 +126,11 @@ final class SubscriptionsResource extends AbstractResource
         return $this->call(fn () => $this->api->renewSubscriptionCycle($id));
     }
 
+    public function requestCardUpdate(string $id)
+    {
+        return $this->call(fn () => $this->api->requestSubscriptionCardUpdate($id));
+    }
+
     public function resume(string $id)
     {
         return $this->call(fn () => $this->api->resumeSubscription($id));

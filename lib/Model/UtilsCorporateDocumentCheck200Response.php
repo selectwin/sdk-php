@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -60,7 +60,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     protected static $openAPITypes = [
         'valid' => 'bool',
         'document' => 'string',
-        'type' => 'string',
+        'type' => '\Selectwin\Model\UtilsCorporateDocumentCheck200ResponseType',
         'name' => 'string',
         'fantasy_name' => 'string',
         'email' => 'string',
@@ -79,6 +79,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         'address' => '\Selectwin\Model\UtilsCorporateDocumentCheck200ResponseAddress',
         'secondary_cnaes' => '\Selectwin\Model\UtilsCorporateDocumentCheck200ResponseSecondaryCnaesInner[]',
         'partners' => '\Selectwin\Model\UtilsCorporateDocumentCheck200ResponsePartnersInner[]',
+        'suggested_category_id' => '\Selectwin\Model\UtilsCorporateDocumentCheck200ResponseSuggestedCategoryId',
         'merchant' => '\Selectwin\Model\ListCustomers200ResponseDataInnerMerchant'
     ];
 
@@ -111,6 +112,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         'address' => null,
         'secondary_cnaes' => null,
         'partners' => null,
+        'suggested_category_id' => null,
         'merchant' => null
     ];
 
@@ -141,6 +143,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         'address' => false,
         'secondary_cnaes' => false,
         'partners' => false,
+        'suggested_category_id' => false,
         'merchant' => false
     ];
 
@@ -251,6 +254,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         'address' => 'address',
         'secondary_cnaes' => 'secondaryCnaes',
         'partners' => 'partners',
+        'suggested_category_id' => 'suggestedCategoryId',
         'merchant' => 'merchant'
     ];
 
@@ -281,6 +285,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         'address' => 'setAddress',
         'secondary_cnaes' => 'setSecondaryCnaes',
         'partners' => 'setPartners',
+        'suggested_category_id' => 'setSuggestedCategoryId',
         'merchant' => 'setMerchant'
     ];
 
@@ -311,6 +316,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         'address' => 'getAddress',
         'secondary_cnaes' => 'getSecondaryCnaes',
         'partners' => 'getPartners',
+        'suggested_category_id' => 'getSuggestedCategoryId',
         'merchant' => 'getMerchant'
     ];
 
@@ -355,21 +361,6 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         return self::$openAPIModelName;
     }
 
-    public const TYPE_CPF = 'cpf';
-    public const TYPE_CNPJ = 'cnpj';
-
-    /**
-     * Gets allowable values of the enum
-     *
-     * @return string[]
-     */
-    public function getTypeAllowableValues()
-    {
-        return [
-            self::TYPE_CPF,
-            self::TYPE_CNPJ,
-        ];
-    }
 
     /**
      * Associative array for storing property values
@@ -407,6 +398,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         $this->setIfExists('address', $data ?? [], null);
         $this->setIfExists('secondary_cnaes', $data ?? [], null);
         $this->setIfExists('partners', $data ?? [], null);
+        $this->setIfExists('suggested_category_id', $data ?? [], null);
         $this->setIfExists('merchant', $data ?? [], null);
     }
 
@@ -446,15 +438,6 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         if ($this->container['type'] === null) {
             $invalidProperties[] = "'type' can't be null";
         }
-        $allowedValues = $this->getTypeAllowableValues();
-        if (!is_null($this->container['type']) && !in_array($this->container['type'], $allowedValues, true)) {
-            $invalidProperties[] = sprintf(
-                "invalid value '%s' for 'type', must be one of '%s'",
-                $this->container['type'],
-                implode("', '", $allowedValues)
-            );
-        }
-
         if ($this->container['name'] === null) {
             $invalidProperties[] = "'name' can't be null";
         }
@@ -509,6 +492,9 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
         if ($this->container['partners'] === null) {
             $invalidProperties[] = "'partners' can't be null";
         }
+        if ($this->container['suggested_category_id'] === null) {
+            $invalidProperties[] = "'suggested_category_id' can't be null";
+        }
         return $invalidProperties;
     }
 
@@ -537,7 +523,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets valid
      *
-     * @param bool $valid valid
+     * @param bool $valid Whether the document passes the check-digit validation.
      *
      * @return self
      */
@@ -564,7 +550,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets document
      *
-     * @param string $document document
+     * @param string $document The document, digits only.
      *
      * @return self
      */
@@ -581,7 +567,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Gets type
      *
-     * @return string
+     * @return \Selectwin\Model\UtilsCorporateDocumentCheck200ResponseType
      */
     public function getType()
     {
@@ -591,7 +577,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets type
      *
-     * @param string $type type
+     * @param \Selectwin\Model\UtilsCorporateDocumentCheck200ResponseType $type type
      *
      * @return self
      */
@@ -599,16 +585,6 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     {
         if (is_null($type)) {
             throw new \InvalidArgumentException('non-nullable type cannot be null');
-        }
-        $allowedValues = $this->getTypeAllowableValues();
-        if (!in_array($type, $allowedValues, true)) {
-            throw new \InvalidArgumentException(
-                sprintf(
-                    "Invalid value '%s' for 'type', must be one of '%s'",
-                    $type,
-                    implode("', '", $allowedValues)
-                )
-            );
         }
         $this->container['type'] = $type;
 
@@ -628,7 +604,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets name
      *
-     * @param string $name name
+     * @param string $name Legal name of the company (CNPJ only).
      *
      * @return self
      */
@@ -655,7 +631,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets fantasy_name
      *
-     * @param string $fantasy_name fantasy_name
+     * @param string $fantasy_name Trade name (CNPJ only).
      *
      * @return self
      */
@@ -682,7 +658,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets email
      *
-     * @param string $email email
+     * @param string $email Registered e-mail (CNPJ only).
      *
      * @return self
      */
@@ -709,7 +685,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets telephone
      *
-     * @param string $telephone telephone
+     * @param string $telephone Registered phone (CNPJ only).
      *
      * @return self
      */
@@ -736,7 +712,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets cnae
      *
-     * @param string $cnae cnae
+     * @param string $cnae Main activity code (CNAE).
      *
      * @return self
      */
@@ -763,7 +739,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets cnae_description
      *
-     * @param string $cnae_description cnae_description
+     * @param string $cnae_description Description of the main activity.
      *
      * @return self
      */
@@ -790,7 +766,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets legal_nature
      *
-     * @param string $legal_nature legal_nature
+     * @param string $legal_nature Legal nature of the company.
      *
      * @return self
      */
@@ -817,7 +793,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets opening_date
      *
-     * @param string $opening_date opening_date
+     * @param string $opening_date When the company was opened.
      *
      * @return self
      */
@@ -844,7 +820,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets registration_status
      *
-     * @param string $registration_status registration_status
+     * @param string $registration_status Status at the registry (e.g. `ATIVA`).
      *
      * @return self
      */
@@ -871,7 +847,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets registration_status_date
      *
-     * @param string $registration_status_date registration_status_date
+     * @param string $registration_status_date When that status was set.
      *
      * @return self
      */
@@ -898,7 +874,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets active
      *
-     * @param bool $active active
+     * @param bool $active Whether the company is active at the registry.
      *
      * @return self
      */
@@ -925,7 +901,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets share_capital
      *
-     * @param float $share_capital share_capital
+     * @param float $share_capital Share capital, in reais.
      *
      * @return self
      */
@@ -952,7 +928,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets size
      *
-     * @param string $size size
+     * @param string $size Company size (e.g. `ME`, `EPP`).
      *
      * @return self
      */
@@ -979,7 +955,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets simples_optant
      *
-     * @param bool $simples_optant simples_optant
+     * @param bool $simples_optant Whether it opted into the Simples Nacional tax regime.
      *
      * @return self
      */
@@ -1006,7 +982,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets mei_optant
      *
-     * @param bool $mei_optant mei_optant
+     * @param bool $mei_optant Whether it is registered as MEI.
      *
      * @return self
      */
@@ -1060,7 +1036,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets secondary_cnaes
      *
-     * @param \Selectwin\Model\UtilsCorporateDocumentCheck200ResponseSecondaryCnaesInner[] $secondary_cnaes secondary_cnaes
+     * @param \Selectwin\Model\UtilsCorporateDocumentCheck200ResponseSecondaryCnaesInner[] $secondary_cnaes Secondary activities.
      *
      * @return self
      */
@@ -1087,7 +1063,7 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
     /**
      * Sets partners
      *
-     * @param \Selectwin\Model\UtilsCorporateDocumentCheck200ResponsePartnersInner[] $partners partners
+     * @param \Selectwin\Model\UtilsCorporateDocumentCheck200ResponsePartnersInner[] $partners Partners of the company.
      *
      * @return self
      */
@@ -1097,6 +1073,33 @@ class UtilsCorporateDocumentCheck200Response implements ModelInterface, ArrayAcc
             throw new \InvalidArgumentException('non-nullable partners cannot be null');
         }
         $this->container['partners'] = $partners;
+
+        return $this;
+    }
+
+    /**
+     * Gets suggested_category_id
+     *
+     * @return \Selectwin\Model\UtilsCorporateDocumentCheck200ResponseSuggestedCategoryId
+     */
+    public function getSuggestedCategoryId()
+    {
+        return $this->container['suggested_category_id'];
+    }
+
+    /**
+     * Sets suggested_category_id
+     *
+     * @param \Selectwin\Model\UtilsCorporateDocumentCheck200ResponseSuggestedCategoryId $suggested_category_id suggested_category_id
+     *
+     * @return self
+     */
+    public function setSuggestedCategoryId($suggested_category_id)
+    {
+        if (is_null($suggested_category_id)) {
+            throw new \InvalidArgumentException('non-nullable suggested_category_id cannot be null');
+        }
+        $this->container['suggested_category_id'] = $suggested_category_id;
 
         return $this;
     }

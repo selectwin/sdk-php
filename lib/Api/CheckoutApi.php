@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -81,6 +81,9 @@ class CheckoutApi
         'createCheckoutSession' => [
             'application/json',
         ],
+        'createCheckoutTelemetryToken' => [
+            'application/json',
+        ],
         'deleteCheckoutPaymentLink' => [
             'application/json',
         ],
@@ -93,13 +96,22 @@ class CheckoutApi
         'getCheckoutSession' => [
             'application/json',
         ],
+        'getCheckoutSessionBehavior' => [
+            'application/json',
+        ],
         'listCheckoutPaymentLinks' => [
+            'application/json',
+        ],
+        'listCheckoutSessionEvents' => [
             'application/json',
         ],
         'listCheckoutSessions' => [
             'application/json',
         ],
         'submitCheckoutPayment' => [
+            'application/json',
+        ],
+        'testCheckoutPaymentLink' => [
             'application/json',
         ],
         'updateCheckoutPaymentLink' => [
@@ -165,15 +177,16 @@ class CheckoutApi
      * Create a payment link
      *
      * @param  \Selectwin\Model\CreateCheckoutPaymentLinkRequest $create_checkout_payment_link_request create_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createCheckoutPaymentLink($create_checkout_payment_link_request, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
+    public function createCheckoutPaymentLink($create_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
     {
-        list($response) = $this->createCheckoutPaymentLinkWithHttpInfo($create_checkout_payment_link_request, $contentType);
+        list($response) = $this->createCheckoutPaymentLinkWithHttpInfo($create_checkout_payment_link_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -183,15 +196,16 @@ class CheckoutApi
      * Create a payment link
      *
      * @param  \Selectwin\Model\CreateCheckoutPaymentLinkRequest $create_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createCheckoutPaymentLinkWithHttpInfo($create_checkout_payment_link_request, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
+    public function createCheckoutPaymentLinkWithHttpInfo($create_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
     {
-        $request = $this->createCheckoutPaymentLinkRequest($create_checkout_payment_link_request, $contentType);
+        $request = $this->createCheckoutPaymentLinkRequest($create_checkout_payment_link_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -338,14 +352,15 @@ class CheckoutApi
      * Create a payment link
      *
      * @param  \Selectwin\Model\CreateCheckoutPaymentLinkRequest $create_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCheckoutPaymentLinkAsync($create_checkout_payment_link_request, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
+    public function createCheckoutPaymentLinkAsync($create_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
     {
-        return $this->createCheckoutPaymentLinkAsyncWithHttpInfo($create_checkout_payment_link_request, $contentType)
+        return $this->createCheckoutPaymentLinkAsyncWithHttpInfo($create_checkout_payment_link_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -359,15 +374,16 @@ class CheckoutApi
      * Create a payment link
      *
      * @param  \Selectwin\Model\CreateCheckoutPaymentLinkRequest $create_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCheckoutPaymentLinkAsyncWithHttpInfo($create_checkout_payment_link_request, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
+    public function createCheckoutPaymentLinkAsyncWithHttpInfo($create_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
     {
         $returnType = '\Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner';
-        $request = $this->createCheckoutPaymentLinkRequest($create_checkout_payment_link_request, $contentType);
+        $request = $this->createCheckoutPaymentLinkRequest($create_checkout_payment_link_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -409,12 +425,13 @@ class CheckoutApi
      * Create request for operation 'createCheckoutPaymentLink'
      *
      * @param  \Selectwin\Model\CreateCheckoutPaymentLinkRequest $create_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createCheckoutPaymentLinkRequest($create_checkout_payment_link_request, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
+    public function createCheckoutPaymentLinkRequest($create_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutPaymentLink'][0])
     {
 
         // verify the required parameter 'create_checkout_payment_link_request' is set
@@ -424,6 +441,10 @@ class CheckoutApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.createCheckoutPaymentLink, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/payment-links';
         $formParams = [];
@@ -433,6 +454,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -511,15 +536,16 @@ class CheckoutApi
      * Create a checkout session
      *
      * @param  \Selectwin\Model\CreateCheckoutSessionRequest $create_checkout_session_request create_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createCheckoutSession($create_checkout_session_request, string $contentType = self::contentTypes['createCheckoutSession'][0])
+    public function createCheckoutSession($create_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutSession'][0])
     {
-        list($response) = $this->createCheckoutSessionWithHttpInfo($create_checkout_session_request, $contentType);
+        list($response) = $this->createCheckoutSessionWithHttpInfo($create_checkout_session_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -529,15 +555,16 @@ class CheckoutApi
      * Create a checkout session
      *
      * @param  \Selectwin\Model\CreateCheckoutSessionRequest $create_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createCheckoutSessionWithHttpInfo($create_checkout_session_request, string $contentType = self::contentTypes['createCheckoutSession'][0])
+    public function createCheckoutSessionWithHttpInfo($create_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutSession'][0])
     {
-        $request = $this->createCheckoutSessionRequest($create_checkout_session_request, $contentType);
+        $request = $this->createCheckoutSessionRequest($create_checkout_session_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -582,6 +609,12 @@ class CheckoutApi
                         $response,
                     );
                 case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -649,6 +682,14 @@ class CheckoutApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -670,14 +711,15 @@ class CheckoutApi
      * Create a checkout session
      *
      * @param  \Selectwin\Model\CreateCheckoutSessionRequest $create_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCheckoutSessionAsync($create_checkout_session_request, string $contentType = self::contentTypes['createCheckoutSession'][0])
+    public function createCheckoutSessionAsync($create_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutSession'][0])
     {
-        return $this->createCheckoutSessionAsyncWithHttpInfo($create_checkout_session_request, $contentType)
+        return $this->createCheckoutSessionAsyncWithHttpInfo($create_checkout_session_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -691,15 +733,16 @@ class CheckoutApi
      * Create a checkout session
      *
      * @param  \Selectwin\Model\CreateCheckoutSessionRequest $create_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCheckoutSessionAsyncWithHttpInfo($create_checkout_session_request, string $contentType = self::contentTypes['createCheckoutSession'][0])
+    public function createCheckoutSessionAsyncWithHttpInfo($create_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutSession'][0])
     {
         $returnType = '\Selectwin\Model\CreateCheckoutSession201Response';
-        $request = $this->createCheckoutSessionRequest($create_checkout_session_request, $contentType);
+        $request = $this->createCheckoutSessionRequest($create_checkout_session_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -741,12 +784,13 @@ class CheckoutApi
      * Create request for operation 'createCheckoutSession'
      *
      * @param  \Selectwin\Model\CreateCheckoutSessionRequest $create_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createCheckoutSessionRequest($create_checkout_session_request, string $contentType = self::contentTypes['createCheckoutSession'][0])
+    public function createCheckoutSessionRequest($create_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutSession'][0])
     {
 
         // verify the required parameter 'create_checkout_session_request' is set
@@ -756,6 +800,10 @@ class CheckoutApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.createCheckoutSession, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/sessions';
         $formParams = [];
@@ -765,6 +813,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -838,20 +890,384 @@ class CheckoutApi
     }
 
     /**
+     * Operation createCheckoutTelemetryToken
+     *
+     * Mint the per-session telemetry capability for the checkout front-end
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutTelemetryToken'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\CreateCheckoutTelemetryToken200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function createCheckoutTelemetryToken($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutTelemetryToken'][0])
+    {
+        list($response) = $this->createCheckoutTelemetryTokenWithHttpInfo($session_id, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation createCheckoutTelemetryTokenWithHttpInfo
+     *
+     * Mint the per-session telemetry capability for the checkout front-end
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutTelemetryToken'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\CreateCheckoutTelemetryToken200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function createCheckoutTelemetryTokenWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutTelemetryToken'][0])
+    {
+        $request = $this->createCheckoutTelemetryTokenRequest($session_id, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\CreateCheckoutTelemetryToken200Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\CreateCheckoutTelemetryToken200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\CreateCheckoutTelemetryToken200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation createCheckoutTelemetryTokenAsync
+     *
+     * Mint the per-session telemetry capability for the checkout front-end
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutTelemetryToken'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function createCheckoutTelemetryTokenAsync($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutTelemetryToken'][0])
+    {
+        return $this->createCheckoutTelemetryTokenAsyncWithHttpInfo($session_id, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation createCheckoutTelemetryTokenAsyncWithHttpInfo
+     *
+     * Mint the per-session telemetry capability for the checkout front-end
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutTelemetryToken'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function createCheckoutTelemetryTokenAsyncWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutTelemetryToken'][0])
+    {
+        $returnType = '\Selectwin\Model\CreateCheckoutTelemetryToken200Response';
+        $request = $this->createCheckoutTelemetryTokenRequest($session_id, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'createCheckoutTelemetryToken'
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCheckoutTelemetryToken'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function createCheckoutTelemetryTokenRequest($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['createCheckoutTelemetryToken'][0])
+    {
+
+        // verify the required parameter 'session_id' is set
+        if ($session_id === null || (is_array($session_id) && count($session_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $session_id when calling createCheckoutTelemetryToken'
+            );
+        }
+        if (!preg_match("/^(sess|ckts|ses)_.+$/", $session_id)) {
+            throw new \InvalidArgumentException("invalid value for \"session_id\" when calling CheckoutApi.createCheckoutTelemetryToken, must conform to the pattern /^(sess|ckts|ses)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.createCheckoutTelemetryToken, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/checkouts/sessions/{sessionId}/telemetry-token';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($session_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'sessionId' . '}',
+                ObjectSerializer::toPathValue($session_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'POST',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
      * Operation deleteCheckoutPaymentLink
      *
      * Delete a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\DeleteCheckoutPaymentLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\DeleteCheckoutPaymentLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteCheckoutPaymentLink($payment_link_id, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
+    public function deleteCheckoutPaymentLink($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
     {
-        list($response) = $this->deleteCheckoutPaymentLinkWithHttpInfo($payment_link_id, $contentType);
+        list($response) = $this->deleteCheckoutPaymentLinkWithHttpInfo($payment_link_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -861,15 +1277,16 @@ class CheckoutApi
      * Delete a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\DeleteCheckoutPaymentLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\DeleteCheckoutPaymentLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteCheckoutPaymentLinkWithHttpInfo($payment_link_id, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
+    public function deleteCheckoutPaymentLinkWithHttpInfo($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
     {
-        $request = $this->deleteCheckoutPaymentLinkRequest($payment_link_id, $contentType);
+        $request = $this->deleteCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -914,6 +1331,12 @@ class CheckoutApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -981,6 +1404,14 @@ class CheckoutApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -1002,14 +1433,15 @@ class CheckoutApi
      * Delete a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCheckoutPaymentLinkAsync($payment_link_id, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
+    public function deleteCheckoutPaymentLinkAsync($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
     {
-        return $this->deleteCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $contentType)
+        return $this->deleteCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1023,15 +1455,16 @@ class CheckoutApi
      * Delete a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
+    public function deleteCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
     {
         $returnType = '\Selectwin\Model\DeleteCheckoutPaymentLink200Response';
-        $request = $this->deleteCheckoutPaymentLinkRequest($payment_link_id, $contentType);
+        $request = $this->deleteCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1073,12 +1506,13 @@ class CheckoutApi
      * Create request for operation 'deleteCheckoutPaymentLink'
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteCheckoutPaymentLinkRequest($payment_link_id, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
+    public function deleteCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutPaymentLink'][0])
     {
 
         // verify the required parameter 'payment_link_id' is set
@@ -1091,6 +1525,10 @@ class CheckoutApi
             throw new \InvalidArgumentException("invalid value for \"payment_link_id\" when calling CheckoutApi.deleteCheckoutPaymentLink, must conform to the pattern /^(link)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.deleteCheckoutPaymentLink, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/payment-links/{paymentLinkId}';
         $formParams = [];
@@ -1100,6 +1538,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($payment_link_id !== null) {
@@ -1179,15 +1621,16 @@ class CheckoutApi
      * Cancel a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\DeleteCheckoutSession200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteCheckoutSession($session_id, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
+    public function deleteCheckoutSession($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
     {
-        list($response) = $this->deleteCheckoutSessionWithHttpInfo($session_id, $contentType);
+        list($response) = $this->deleteCheckoutSessionWithHttpInfo($session_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1197,15 +1640,16 @@ class CheckoutApi
      * Cancel a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\DeleteCheckoutSession200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteCheckoutSessionWithHttpInfo($session_id, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
+    public function deleteCheckoutSessionWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
     {
-        $request = $this->deleteCheckoutSessionRequest($session_id, $contentType);
+        $request = $this->deleteCheckoutSessionRequest($session_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1338,14 +1782,15 @@ class CheckoutApi
      * Cancel a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCheckoutSessionAsync($session_id, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
+    public function deleteCheckoutSessionAsync($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
     {
-        return $this->deleteCheckoutSessionAsyncWithHttpInfo($session_id, $contentType)
+        return $this->deleteCheckoutSessionAsyncWithHttpInfo($session_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1359,15 +1804,16 @@ class CheckoutApi
      * Cancel a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCheckoutSessionAsyncWithHttpInfo($session_id, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
+    public function deleteCheckoutSessionAsyncWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
     {
         $returnType = '\Selectwin\Model\DeleteCheckoutSession200Response';
-        $request = $this->deleteCheckoutSessionRequest($session_id, $contentType);
+        $request = $this->deleteCheckoutSessionRequest($session_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1409,12 +1855,13 @@ class CheckoutApi
      * Create request for operation 'deleteCheckoutSession'
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteCheckoutSessionRequest($session_id, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
+    public function deleteCheckoutSessionRequest($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCheckoutSession'][0])
     {
 
         // verify the required parameter 'session_id' is set
@@ -1427,6 +1874,10 @@ class CheckoutApi
             throw new \InvalidArgumentException("invalid value for \"session_id\" when calling CheckoutApi.deleteCheckoutSession, must conform to the pattern /^(sess|ckts|ses)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.deleteCheckoutSession, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/sessions/{sessionId}';
         $formParams = [];
@@ -1436,6 +1887,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($session_id !== null) {
@@ -1515,15 +1970,16 @@ class CheckoutApi
      * Retrieve a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getCheckoutPaymentLink($payment_link_id, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
+    public function getCheckoutPaymentLink($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
     {
-        list($response) = $this->getCheckoutPaymentLinkWithHttpInfo($payment_link_id, $contentType);
+        list($response) = $this->getCheckoutPaymentLinkWithHttpInfo($payment_link_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1533,15 +1989,16 @@ class CheckoutApi
      * Retrieve a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getCheckoutPaymentLinkWithHttpInfo($payment_link_id, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
+    public function getCheckoutPaymentLinkWithHttpInfo($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
     {
-        $request = $this->getCheckoutPaymentLinkRequest($payment_link_id, $contentType);
+        $request = $this->getCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1674,14 +2131,15 @@ class CheckoutApi
      * Retrieve a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCheckoutPaymentLinkAsync($payment_link_id, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
+    public function getCheckoutPaymentLinkAsync($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
     {
-        return $this->getCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $contentType)
+        return $this->getCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1695,15 +2153,16 @@ class CheckoutApi
      * Retrieve a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
+    public function getCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
     {
         $returnType = '\Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner';
-        $request = $this->getCheckoutPaymentLinkRequest($payment_link_id, $contentType);
+        $request = $this->getCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1745,12 +2204,13 @@ class CheckoutApi
      * Create request for operation 'getCheckoutPaymentLink'
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getCheckoutPaymentLinkRequest($payment_link_id, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
+    public function getCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutPaymentLink'][0])
     {
 
         // verify the required parameter 'payment_link_id' is set
@@ -1763,6 +2223,10 @@ class CheckoutApi
             throw new \InvalidArgumentException("invalid value for \"payment_link_id\" when calling CheckoutApi.getCheckoutPaymentLink, must conform to the pattern /^(link)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.getCheckoutPaymentLink, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/payment-links/{paymentLinkId}';
         $formParams = [];
@@ -1772,6 +2236,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($payment_link_id !== null) {
@@ -1851,15 +2319,16 @@ class CheckoutApi
      * Retrieve a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\GetCheckoutSession200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getCheckoutSession($session_id, string $contentType = self::contentTypes['getCheckoutSession'][0])
+    public function getCheckoutSession($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSession'][0])
     {
-        list($response) = $this->getCheckoutSessionWithHttpInfo($session_id, $contentType);
+        list($response) = $this->getCheckoutSessionWithHttpInfo($session_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1869,15 +2338,16 @@ class CheckoutApi
      * Retrieve a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\GetCheckoutSession200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getCheckoutSessionWithHttpInfo($session_id, string $contentType = self::contentTypes['getCheckoutSession'][0])
+    public function getCheckoutSessionWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSession'][0])
     {
-        $request = $this->getCheckoutSessionRequest($session_id, $contentType);
+        $request = $this->getCheckoutSessionRequest($session_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1905,7 +2375,7 @@ class CheckoutApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\CreateCheckoutSession201Response',
+                        '\Selectwin\Model\GetCheckoutSession200Response',
                         $request,
                         $response,
                     );
@@ -1951,7 +2421,7 @@ class CheckoutApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\CreateCheckoutSession201Response',
+                '\Selectwin\Model\GetCheckoutSession200Response',
                 $request,
                 $response,
             );
@@ -1960,7 +2430,7 @@ class CheckoutApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\CreateCheckoutSession201Response',
+                        '\Selectwin\Model\GetCheckoutSession200Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -2010,14 +2480,15 @@ class CheckoutApi
      * Retrieve a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCheckoutSessionAsync($session_id, string $contentType = self::contentTypes['getCheckoutSession'][0])
+    public function getCheckoutSessionAsync($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSession'][0])
     {
-        return $this->getCheckoutSessionAsyncWithHttpInfo($session_id, $contentType)
+        return $this->getCheckoutSessionAsyncWithHttpInfo($session_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2031,15 +2502,16 @@ class CheckoutApi
      * Retrieve a checkout session
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCheckoutSessionAsyncWithHttpInfo($session_id, string $contentType = self::contentTypes['getCheckoutSession'][0])
+    public function getCheckoutSessionAsyncWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSession'][0])
     {
-        $returnType = '\Selectwin\Model\CreateCheckoutSession201Response';
-        $request = $this->getCheckoutSessionRequest($session_id, $contentType);
+        $returnType = '\Selectwin\Model\GetCheckoutSession200Response';
+        $request = $this->getCheckoutSessionRequest($session_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2081,12 +2553,13 @@ class CheckoutApi
      * Create request for operation 'getCheckoutSession'
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getCheckoutSessionRequest($session_id, string $contentType = self::contentTypes['getCheckoutSession'][0])
+    public function getCheckoutSessionRequest($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSession'][0])
     {
 
         // verify the required parameter 'session_id' is set
@@ -2099,6 +2572,10 @@ class CheckoutApi
             throw new \InvalidArgumentException("invalid value for \"session_id\" when calling CheckoutApi.getCheckoutSession, must conform to the pattern /^(sess|ckts|ses)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.getCheckoutSession, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/sessions/{sessionId}';
         $formParams = [];
@@ -2108,6 +2585,359 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($session_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'sessionId' . '}',
+                ObjectSerializer::toPathValue($session_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'GET',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation getCheckoutSessionBehavior
+     *
+     * Read the behavioural roll-up + the intent/abandonment diagnosis of a session
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSessionBehavior'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\GetCheckoutSessionBehavior200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function getCheckoutSessionBehavior($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSessionBehavior'][0])
+    {
+        list($response) = $this->getCheckoutSessionBehaviorWithHttpInfo($session_id, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation getCheckoutSessionBehaviorWithHttpInfo
+     *
+     * Read the behavioural roll-up + the intent/abandonment diagnosis of a session
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSessionBehavior'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\GetCheckoutSessionBehavior200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function getCheckoutSessionBehaviorWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSessionBehavior'][0])
+    {
+        $request = $this->getCheckoutSessionBehaviorRequest($session_id, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\GetCheckoutSessionBehavior200Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\GetCheckoutSessionBehavior200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\GetCheckoutSessionBehavior200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation getCheckoutSessionBehaviorAsync
+     *
+     * Read the behavioural roll-up + the intent/abandonment diagnosis of a session
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSessionBehavior'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function getCheckoutSessionBehaviorAsync($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSessionBehavior'][0])
+    {
+        return $this->getCheckoutSessionBehaviorAsyncWithHttpInfo($session_id, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation getCheckoutSessionBehaviorAsyncWithHttpInfo
+     *
+     * Read the behavioural roll-up + the intent/abandonment diagnosis of a session
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSessionBehavior'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function getCheckoutSessionBehaviorAsyncWithHttpInfo($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSessionBehavior'][0])
+    {
+        $returnType = '\Selectwin\Model\GetCheckoutSessionBehavior200Response';
+        $request = $this->getCheckoutSessionBehaviorRequest($session_id, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'getCheckoutSessionBehavior'
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCheckoutSessionBehavior'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function getCheckoutSessionBehaviorRequest($session_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCheckoutSessionBehavior'][0])
+    {
+
+        // verify the required parameter 'session_id' is set
+        if ($session_id === null || (is_array($session_id) && count($session_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $session_id when calling getCheckoutSessionBehavior'
+            );
+        }
+        if (!preg_match("/^(sess|ckts|ses)_.+$/", $session_id)) {
+            throw new \InvalidArgumentException("invalid value for \"session_id\" when calling CheckoutApi.getCheckoutSessionBehavior, must conform to the pattern /^(sess|ckts|ses)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.getCheckoutSessionBehavior, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/checkouts/sessions/{sessionId}/behavior';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($session_id !== null) {
@@ -2186,24 +3016,28 @@ class CheckoutApi
      *
      * List payment links
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $status status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only links that are on (&#x60;enabled&#x60;) or off (&#x60;disabled&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCheckoutPaymentLinksTemplateIdParameter|null $template_id Only links on this checkout template, or &#x60;default&#x60; for the ones without a template. (optional)
+     * @param  string|null $domain_id Public identifier (dmn_/host_/cdm_…) (optional)
+     * @param  string|null $q Links whose name contains this text (case-insensitive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutPaymentLinks'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListCheckoutPaymentLinks200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listCheckoutPaymentLinks($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
+    public function listCheckoutPaymentLinks($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $template_id = null, $domain_id = null, $q = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
     {
-        list($response) = $this->listCheckoutPaymentLinksWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType);
+        list($response) = $this->listCheckoutPaymentLinksWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $template_id, $domain_id, $q, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2212,24 +3046,28 @@ class CheckoutApi
      *
      * List payment links
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only links that are on (&#x60;enabled&#x60;) or off (&#x60;disabled&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCheckoutPaymentLinksTemplateIdParameter|null $template_id Only links on this checkout template, or &#x60;default&#x60; for the ones without a template. (optional)
+     * @param  string|null $domain_id Public identifier (dmn_/host_/cdm_…) (optional)
+     * @param  string|null $q Links whose name contains this text (case-insensitive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutPaymentLinks'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListCheckoutPaymentLinks200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listCheckoutPaymentLinksWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
+    public function listCheckoutPaymentLinksWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $template_id = null, $domain_id = null, $q = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
     {
-        $request = $this->listCheckoutPaymentLinksRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType);
+        $request = $this->listCheckoutPaymentLinksRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $template_id, $domain_id, $q, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2347,23 +3185,27 @@ class CheckoutApi
      *
      * List payment links
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only links that are on (&#x60;enabled&#x60;) or off (&#x60;disabled&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCheckoutPaymentLinksTemplateIdParameter|null $template_id Only links on this checkout template, or &#x60;default&#x60; for the ones without a template. (optional)
+     * @param  string|null $domain_id Public identifier (dmn_/host_/cdm_…) (optional)
+     * @param  string|null $q Links whose name contains this text (case-insensitive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutPaymentLinks'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCheckoutPaymentLinksAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
+    public function listCheckoutPaymentLinksAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $template_id = null, $domain_id = null, $q = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
     {
-        return $this->listCheckoutPaymentLinksAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType)
+        return $this->listCheckoutPaymentLinksAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $template_id, $domain_id, $q, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2376,24 +3218,28 @@ class CheckoutApi
      *
      * List payment links
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only links that are on (&#x60;enabled&#x60;) or off (&#x60;disabled&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCheckoutPaymentLinksTemplateIdParameter|null $template_id Only links on this checkout template, or &#x60;default&#x60; for the ones without a template. (optional)
+     * @param  string|null $domain_id Public identifier (dmn_/host_/cdm_…) (optional)
+     * @param  string|null $q Links whose name contains this text (case-insensitive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutPaymentLinks'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCheckoutPaymentLinksAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
+    public function listCheckoutPaymentLinksAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $template_id = null, $domain_id = null, $q = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
     {
         $returnType = '\Selectwin\Model\ListCheckoutPaymentLinks200Response';
-        $request = $this->listCheckoutPaymentLinksRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType);
+        $request = $this->listCheckoutPaymentLinksRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $template_id, $domain_id, $q, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2434,21 +3280,25 @@ class CheckoutApi
     /**
      * Create request for operation 'listCheckoutPaymentLinks'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only links that are on (&#x60;enabled&#x60;) or off (&#x60;disabled&#x60;). (optional)
+     * @param  \Selectwin\Model\ListCheckoutPaymentLinksTemplateIdParameter|null $template_id Only links on this checkout template, or &#x60;default&#x60; for the ones without a template. (optional)
+     * @param  string|null $domain_id Public identifier (dmn_/host_/cdm_…) (optional)
+     * @param  string|null $q Links whose name contains this text (case-insensitive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutPaymentLinks'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listCheckoutPaymentLinksRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
+    public function listCheckoutPaymentLinksRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $template_id = null, $domain_id = null, $q = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutPaymentLinks'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -2464,11 +3314,39 @@ class CheckoutApi
         
 
 
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling CheckoutApi.listCheckoutPaymentLinks, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling CheckoutApi.listCheckoutPaymentLinks, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling CheckoutApi.listCheckoutPaymentLinks, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling CheckoutApi.listCheckoutPaymentLinks, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
 
 
-
-
-
+        if ($domain_id !== null && !preg_match("/^(dmn|host|cdm)_.+$/", $domain_id)) {
+            throw new \InvalidArgumentException("invalid value for \"domain_id\" when calling CheckoutApi.listCheckoutPaymentLinks, must conform to the pattern /^(dmn|host|cdm)_.+$/.");
+        }
+        
+        if ($q !== null && strlen($q) > 120) {
+            throw new \InvalidArgumentException('invalid length for "$q" when calling CheckoutApi.listCheckoutPaymentLinks, must be smaller than or equal to 120.');
+        }
+        if ($q !== null && strlen($q) < 1) {
+            throw new \InvalidArgumentException('invalid length for "$q" when calling CheckoutApi.listCheckoutPaymentLinks, must be bigger than or equal to 1.');
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.listCheckoutPaymentLinks, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/payment-links';
         $formParams = [];
@@ -2558,8 +3436,427 @@ class CheckoutApi
             true, // explode
             false // required
         ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $template_id,
+            'templateId', // param base name
+            'anyOf&lt;string,string&gt;', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $domain_id,
+            'domainId', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $q,
+            'q', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'GET',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation listCheckoutSessionEvents
+     *
+     * Read the raw interactivity trace of a session (event by event)
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  int|null $limit Maximum number of events returned. (optional, default to 200)
+     * @param  int|null $after_seq after_seq (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessionEvents'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\ListCheckoutSessionEvents200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function listCheckoutSessionEvents($session_id, $limit = 200, $after_seq = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessionEvents'][0])
+    {
+        list($response) = $this->listCheckoutSessionEventsWithHttpInfo($session_id, $limit, $after_seq, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation listCheckoutSessionEventsWithHttpInfo
+     *
+     * Read the raw interactivity trace of a session (event by event)
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  int|null $limit Maximum number of events returned. (optional, default to 200)
+     * @param  int|null $after_seq (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessionEvents'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\ListCheckoutSessionEvents200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function listCheckoutSessionEventsWithHttpInfo($session_id, $limit = 200, $after_seq = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessionEvents'][0])
+    {
+        $request = $this->listCheckoutSessionEventsRequest($session_id, $limit, $after_seq, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCheckoutSessionEvents200Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\ListCheckoutSessionEvents200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCheckoutSessionEvents200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation listCheckoutSessionEventsAsync
+     *
+     * Read the raw interactivity trace of a session (event by event)
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  int|null $limit Maximum number of events returned. (optional, default to 200)
+     * @param  int|null $after_seq (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessionEvents'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function listCheckoutSessionEventsAsync($session_id, $limit = 200, $after_seq = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessionEvents'][0])
+    {
+        return $this->listCheckoutSessionEventsAsyncWithHttpInfo($session_id, $limit, $after_seq, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation listCheckoutSessionEventsAsyncWithHttpInfo
+     *
+     * Read the raw interactivity trace of a session (event by event)
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  int|null $limit Maximum number of events returned. (optional, default to 200)
+     * @param  int|null $after_seq (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessionEvents'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function listCheckoutSessionEventsAsyncWithHttpInfo($session_id, $limit = 200, $after_seq = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessionEvents'][0])
+    {
+        $returnType = '\Selectwin\Model\ListCheckoutSessionEvents200Response';
+        $request = $this->listCheckoutSessionEventsRequest($session_id, $limit, $after_seq, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'listCheckoutSessionEvents'
+     *
+     * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
+     * @param  int|null $limit Maximum number of events returned. (optional, default to 200)
+     * @param  int|null $after_seq (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessionEvents'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function listCheckoutSessionEventsRequest($session_id, $limit = 200, $after_seq = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessionEvents'][0])
+    {
+
+        // verify the required parameter 'session_id' is set
+        if ($session_id === null || (is_array($session_id) && count($session_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $session_id when calling listCheckoutSessionEvents'
+            );
+        }
+        if (!preg_match("/^(sess|ckts|ses)_.+$/", $session_id)) {
+            throw new \InvalidArgumentException("invalid value for \"session_id\" when calling CheckoutApi.listCheckoutSessionEvents, must conform to the pattern /^(sess|ckts|ses)_.+$/.");
+        }
+        
+        if ($limit !== null && $limit > 500) {
+            throw new \InvalidArgumentException('invalid value for "$limit" when calling CheckoutApi.listCheckoutSessionEvents, must be smaller than or equal to 500.');
+        }
+        if ($limit !== null && $limit < 1) {
+            throw new \InvalidArgumentException('invalid value for "$limit" when calling CheckoutApi.listCheckoutSessionEvents, must be bigger than or equal to 1.');
+        }
+        
+        if ($after_seq !== null && $after_seq < 0) {
+            throw new \InvalidArgumentException('invalid value for "$after_seq" when calling CheckoutApi.listCheckoutSessionEvents, must be bigger than or equal to 0.');
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.listCheckoutSessionEvents, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/checkouts/sessions/{sessionId}/events';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $limit,
+            'limit', // param base name
+            'integer', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $after_seq,
+            'afterSeq', // param base name
+            'integer', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($session_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'sessionId' . '}',
+                ObjectSerializer::toPathValue($session_id),
+                $resourcePath
+            );
+        }
 
 
         $headers = $this->headerSelector->selectHeaders(
@@ -2629,26 +3926,29 @@ class CheckoutApi
      *
      * List checkout sessions
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $id Public identifier (sess_/ckts_/ses_…) (optional)
-     * @param  string|null $status status (optional)
-     * @param  string|null $source source (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression: createdAt | intentScore | abandonRiskScore | abandonedAt, \&quot;-\&quot; prefix &#x3D; descending (e.g. \&quot;-intentScore\&quot;). Scores and abandonedAt sort NULLS LAST, tie-broken by createdAt desc. Legacy \&quot;ascending\&quot;/\&quot;descending\&quot; order by createdAt. (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  \DateTime|null $abandonedrangegte Lower bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  \DateTime|null $abandonedrangelte Upper bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  string|null $id Only this session. (optional)
+     * @param  string|null $status Only sessions with this status. (optional)
+     * @param  string|null $source Only sessions from this source. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessions'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListCheckoutSessions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ListCheckoutSessions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listCheckoutSessions($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $status = null, $source = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
+    public function listCheckoutSessions($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $abandonedrangegte = null, $abandonedrangelte = null, $id = null, $status = null, $source = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
     {
-        list($response) = $this->listCheckoutSessionsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $status, $source, $contentType);
+        list($response) = $this->listCheckoutSessionsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $abandonedrangegte, $abandonedrangelte, $id, $status, $source, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2657,26 +3957,29 @@ class CheckoutApi
      *
      * List checkout sessions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (sess_/ckts_/ses_…) (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $source (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression: createdAt | intentScore | abandonRiskScore | abandonedAt, \&quot;-\&quot; prefix &#x3D; descending (e.g. \&quot;-intentScore\&quot;). Scores and abandonedAt sort NULLS LAST, tie-broken by createdAt desc. Legacy \&quot;ascending\&quot;/\&quot;descending\&quot; order by createdAt. (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  \DateTime|null $abandonedrangegte Lower bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  \DateTime|null $abandonedrangelte Upper bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  string|null $id Only this session. (optional)
+     * @param  string|null $status Only sessions with this status. (optional)
+     * @param  string|null $source Only sessions from this source. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessions'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListCheckoutSessions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ListCheckoutSessions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listCheckoutSessionsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $status = null, $source = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
+    public function listCheckoutSessionsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $abandonedrangegte = null, $abandonedrangelte = null, $id = null, $status = null, $source = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
     {
-        $request = $this->listCheckoutSessionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $status, $source, $contentType);
+        $request = $this->listCheckoutSessionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $abandonedrangegte, $abandonedrangelte, $id, $status, $source, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2705,6 +4008,12 @@ class CheckoutApi
                 case 200:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCheckoutSessions200Response',
+                        $request,
+                        $response,
+                    );
+                case 400:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
                         $request,
                         $response,
                     );
@@ -2758,6 +4067,14 @@ class CheckoutApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 400:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 401:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -2794,25 +4111,28 @@ class CheckoutApi
      *
      * List checkout sessions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (sess_/ckts_/ses_…) (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $source (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression: createdAt | intentScore | abandonRiskScore | abandonedAt, \&quot;-\&quot; prefix &#x3D; descending (e.g. \&quot;-intentScore\&quot;). Scores and abandonedAt sort NULLS LAST, tie-broken by createdAt desc. Legacy \&quot;ascending\&quot;/\&quot;descending\&quot; order by createdAt. (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  \DateTime|null $abandonedrangegte Lower bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  \DateTime|null $abandonedrangelte Upper bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  string|null $id Only this session. (optional)
+     * @param  string|null $status Only sessions with this status. (optional)
+     * @param  string|null $source Only sessions from this source. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCheckoutSessionsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $status = null, $source = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
+    public function listCheckoutSessionsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $abandonedrangegte = null, $abandonedrangelte = null, $id = null, $status = null, $source = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
     {
-        return $this->listCheckoutSessionsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $status, $source, $contentType)
+        return $this->listCheckoutSessionsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $abandonedrangegte, $abandonedrangelte, $id, $status, $source, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2825,26 +4145,29 @@ class CheckoutApi
      *
      * List checkout sessions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (sess_/ckts_/ses_…) (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $source (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression: createdAt | intentScore | abandonRiskScore | abandonedAt, \&quot;-\&quot; prefix &#x3D; descending (e.g. \&quot;-intentScore\&quot;). Scores and abandonedAt sort NULLS LAST, tie-broken by createdAt desc. Legacy \&quot;ascending\&quot;/\&quot;descending\&quot; order by createdAt. (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  \DateTime|null $abandonedrangegte Lower bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  \DateTime|null $abandonedrangelte Upper bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  string|null $id Only this session. (optional)
+     * @param  string|null $status Only sessions with this status. (optional)
+     * @param  string|null $source Only sessions from this source. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCheckoutSessionsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $status = null, $source = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
+    public function listCheckoutSessionsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $abandonedrangegte = null, $abandonedrangelte = null, $id = null, $status = null, $source = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
     {
         $returnType = '\Selectwin\Model\ListCheckoutSessions200Response';
-        $request = $this->listCheckoutSessionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $status, $source, $contentType);
+        $request = $this->listCheckoutSessionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $abandonedrangegte, $abandonedrangelte, $id, $status, $source, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2885,23 +4208,26 @@ class CheckoutApi
     /**
      * Create request for operation 'listCheckoutSessions'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (sess_/ckts_/ses_…) (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $source (optional)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Sort expression: createdAt | intentScore | abandonRiskScore | abandonedAt, \&quot;-\&quot; prefix &#x3D; descending (e.g. \&quot;-intentScore\&quot;). Scores and abandonedAt sort NULLS LAST, tie-broken by createdAt desc. Legacy \&quot;ascending\&quot;/\&quot;descending\&quot; order by createdAt. (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  \DateTime|null $abandonedrangegte Lower bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  \DateTime|null $abandonedrangelte Upper bound (inclusive, ISO instant) on &#x60;abandonedAt&#x60; (optional)
+     * @param  string|null $id Only this session. (optional)
+     * @param  string|null $status Only sessions with this status. (optional)
+     * @param  string|null $source Only sessions from this source. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCheckoutSessions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listCheckoutSessionsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $status = null, $source = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
+    public function listCheckoutSessionsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $abandonedrangegte = null, $abandonedrangelte = null, $id = null, $status = null, $source = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCheckoutSessions'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -2917,10 +4243,30 @@ class CheckoutApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($abandonedrangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $abandonedrangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"abandonedrangegte\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($abandonedrangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $abandonedrangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"abandonedrangelte\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
         if ($id !== null && !preg_match("/^(sess|ckts|ses)_.+$/", $id)) {
             throw new \InvalidArgumentException("invalid value for \"id\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^(sess|ckts|ses)_.+$/.");
         }
@@ -2928,6 +4274,10 @@ class CheckoutApi
 
         if ($source !== null && strlen($source) > 20) {
             throw new \InvalidArgumentException('invalid length for "$source" when calling CheckoutApi.listCheckoutSessions, must be smaller than or equal to 20.');
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.listCheckoutSessions, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
         }
         
 
@@ -3012,6 +4362,24 @@ class CheckoutApi
         ) ?? []);
         // query params
         $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $abandonedrangegte,
+            'abandonedrangegte', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $abandonedrangelte,
+            'abandonedrangelte', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
             $id,
             'id', // param base name
             'string', // openApiType
@@ -3038,6 +4406,10 @@ class CheckoutApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -3110,15 +4482,16 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\SubmitCheckoutPaymentRequest $submit_checkout_payment_request submit_checkout_payment_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitCheckoutPayment'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\SubmitCheckoutPayment202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\SubmitCheckoutPayment202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function submitCheckoutPayment($session_id, $submit_checkout_payment_request, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
+    public function submitCheckoutPayment($session_id, $submit_checkout_payment_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
     {
-        list($response) = $this->submitCheckoutPaymentWithHttpInfo($session_id, $submit_checkout_payment_request, $contentType);
+        list($response) = $this->submitCheckoutPaymentWithHttpInfo($session_id, $submit_checkout_payment_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3129,15 +4502,16 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\SubmitCheckoutPaymentRequest $submit_checkout_payment_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitCheckoutPayment'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\SubmitCheckoutPayment202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\SubmitCheckoutPayment202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function submitCheckoutPaymentWithHttpInfo($session_id, $submit_checkout_payment_request, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
+    public function submitCheckoutPaymentWithHttpInfo($session_id, $submit_checkout_payment_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
     {
-        $request = $this->submitCheckoutPaymentRequest($session_id, $submit_checkout_payment_request, $contentType);
+        $request = $this->submitCheckoutPaymentRequest($session_id, $submit_checkout_payment_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3194,6 +4568,12 @@ class CheckoutApi
                         $response,
                     );
                 case 409:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -3277,6 +4657,14 @@ class CheckoutApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -3299,14 +4687,15 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\SubmitCheckoutPaymentRequest $submit_checkout_payment_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitCheckoutPayment'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function submitCheckoutPaymentAsync($session_id, $submit_checkout_payment_request, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
+    public function submitCheckoutPaymentAsync($session_id, $submit_checkout_payment_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
     {
-        return $this->submitCheckoutPaymentAsyncWithHttpInfo($session_id, $submit_checkout_payment_request, $contentType)
+        return $this->submitCheckoutPaymentAsyncWithHttpInfo($session_id, $submit_checkout_payment_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3321,15 +4710,16 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\SubmitCheckoutPaymentRequest $submit_checkout_payment_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitCheckoutPayment'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function submitCheckoutPaymentAsyncWithHttpInfo($session_id, $submit_checkout_payment_request, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
+    public function submitCheckoutPaymentAsyncWithHttpInfo($session_id, $submit_checkout_payment_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
     {
         $returnType = '\Selectwin\Model\SubmitCheckoutPayment202Response';
-        $request = $this->submitCheckoutPaymentRequest($session_id, $submit_checkout_payment_request, $contentType);
+        $request = $this->submitCheckoutPaymentRequest($session_id, $submit_checkout_payment_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3372,12 +4762,13 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\SubmitCheckoutPaymentRequest $submit_checkout_payment_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['submitCheckoutPayment'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function submitCheckoutPaymentRequest($session_id, $submit_checkout_payment_request, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
+    public function submitCheckoutPaymentRequest($session_id, $submit_checkout_payment_request, $x_selectwin_account = null, string $contentType = self::contentTypes['submitCheckoutPayment'][0])
     {
 
         // verify the required parameter 'session_id' is set
@@ -3397,6 +4788,10 @@ class CheckoutApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.submitCheckoutPayment, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/sessions/{sessionId}/pay';
         $formParams = [];
@@ -3406,6 +4801,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($session_id !== null) {
@@ -3487,21 +4886,413 @@ class CheckoutApi
     }
 
     /**
+     * Operation testCheckoutPaymentLink
+     *
+     * Create (or refresh) the sandbox test link of a live payment link
+     *
+     * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testCheckoutPaymentLink'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\TestCheckoutPaymentLink200Response|\Selectwin\Model\TestCheckoutPaymentLink201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function testCheckoutPaymentLink($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['testCheckoutPaymentLink'][0])
+    {
+        list($response) = $this->testCheckoutPaymentLinkWithHttpInfo($payment_link_id, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation testCheckoutPaymentLinkWithHttpInfo
+     *
+     * Create (or refresh) the sandbox test link of a live payment link
+     *
+     * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testCheckoutPaymentLink'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\TestCheckoutPaymentLink200Response|\Selectwin\Model\TestCheckoutPaymentLink201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function testCheckoutPaymentLinkWithHttpInfo($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['testCheckoutPaymentLink'][0])
+    {
+        $request = $this->testCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 200:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\TestCheckoutPaymentLink200Response',
+                        $request,
+                        $response,
+                    );
+                case 201:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\TestCheckoutPaymentLink201Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\TestCheckoutPaymentLink200Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 200:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\TestCheckoutPaymentLink200Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 201:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\TestCheckoutPaymentLink201Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation testCheckoutPaymentLinkAsync
+     *
+     * Create (or refresh) the sandbox test link of a live payment link
+     *
+     * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testCheckoutPaymentLink'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function testCheckoutPaymentLinkAsync($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['testCheckoutPaymentLink'][0])
+    {
+        return $this->testCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation testCheckoutPaymentLinkAsyncWithHttpInfo
+     *
+     * Create (or refresh) the sandbox test link of a live payment link
+     *
+     * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testCheckoutPaymentLink'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function testCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['testCheckoutPaymentLink'][0])
+    {
+        $returnType = '\Selectwin\Model\TestCheckoutPaymentLink200Response';
+        $request = $this->testCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'testCheckoutPaymentLink'
+     *
+     * @param  string $payment_link_id Public identifier (link_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testCheckoutPaymentLink'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function testCheckoutPaymentLinkRequest($payment_link_id, $x_selectwin_account = null, string $contentType = self::contentTypes['testCheckoutPaymentLink'][0])
+    {
+
+        // verify the required parameter 'payment_link_id' is set
+        if ($payment_link_id === null || (is_array($payment_link_id) && count($payment_link_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $payment_link_id when calling testCheckoutPaymentLink'
+            );
+        }
+        if (!preg_match("/^(link)_.+$/", $payment_link_id)) {
+            throw new \InvalidArgumentException("invalid value for \"payment_link_id\" when calling CheckoutApi.testCheckoutPaymentLink, must conform to the pattern /^(link)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.testCheckoutPaymentLink, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/checkouts/payment-links/{paymentLinkId}/test';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($payment_link_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'paymentLinkId' . '}',
+                ObjectSerializer::toPathValue($payment_link_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'POST',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
      * Operation updateCheckoutPaymentLink
      *
      * Update a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request update_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateCheckoutPaymentLink($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
+    public function updateCheckoutPaymentLink($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
     {
-        list($response) = $this->updateCheckoutPaymentLinkWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $contentType);
+        list($response) = $this->updateCheckoutPaymentLinkWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3512,15 +5303,16 @@ class CheckoutApi
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateCheckoutPaymentLinkWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
+    public function updateCheckoutPaymentLinkWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
     {
-        $request = $this->updateCheckoutPaymentLinkRequest($payment_link_id, $update_checkout_payment_link_request, $contentType);
+        $request = $this->updateCheckoutPaymentLinkRequest($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3571,6 +5363,12 @@ class CheckoutApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -3652,6 +5450,14 @@ class CheckoutApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 422:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -3682,14 +5488,15 @@ class CheckoutApi
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCheckoutPaymentLinkAsync($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
+    public function updateCheckoutPaymentLinkAsync($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
     {
-        return $this->updateCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $contentType)
+        return $this->updateCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3704,15 +5511,16 @@ class CheckoutApi
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
+    public function updateCheckoutPaymentLinkAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
     {
         $returnType = '\Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner';
-        $request = $this->updateCheckoutPaymentLinkRequest($payment_link_id, $update_checkout_payment_link_request, $contentType);
+        $request = $this->updateCheckoutPaymentLinkRequest($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3755,12 +5563,13 @@ class CheckoutApi
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLink'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateCheckoutPaymentLinkRequest($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
+    public function updateCheckoutPaymentLinkRequest($payment_link_id, $update_checkout_payment_link_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLink'][0])
     {
 
         // verify the required parameter 'payment_link_id' is set
@@ -3780,6 +5589,10 @@ class CheckoutApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.updateCheckoutPaymentLink, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/payment-links/{paymentLinkId}';
         $formParams = [];
@@ -3789,6 +5602,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($payment_link_id !== null) {
@@ -3875,16 +5692,17 @@ class CheckoutApi
      * Update a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
-     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request update_checkout_payment_link_request (required)
+     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest $update_checkout_payment_link_patch_request update_checkout_payment_link_patch_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLinkPatch'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateCheckoutPaymentLinkPatch($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
+    public function updateCheckoutPaymentLinkPatch($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
     {
-        list($response) = $this->updateCheckoutPaymentLinkPatchWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $contentType);
+        list($response) = $this->updateCheckoutPaymentLinkPatchWithHttpInfo($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3894,16 +5712,17 @@ class CheckoutApi
      * Update a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
-     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest $update_checkout_payment_link_patch_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLinkPatch'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateCheckoutPaymentLinkPatchWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
+    public function updateCheckoutPaymentLinkPatchWithHttpInfo($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
     {
-        $request = $this->updateCheckoutPaymentLinkPatchRequest($payment_link_id, $update_checkout_payment_link_request, $contentType);
+        $request = $this->updateCheckoutPaymentLinkPatchRequest($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3954,6 +5773,12 @@ class CheckoutApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -4035,6 +5860,14 @@ class CheckoutApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 422:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -4064,15 +5897,16 @@ class CheckoutApi
      * Update a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
-     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest $update_checkout_payment_link_patch_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLinkPatch'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCheckoutPaymentLinkPatchAsync($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
+    public function updateCheckoutPaymentLinkPatchAsync($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
     {
-        return $this->updateCheckoutPaymentLinkPatchAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, $contentType)
+        return $this->updateCheckoutPaymentLinkPatchAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -4086,16 +5920,17 @@ class CheckoutApi
      * Update a payment link
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
-     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest $update_checkout_payment_link_patch_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLinkPatch'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCheckoutPaymentLinkPatchAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
+    public function updateCheckoutPaymentLinkPatchAsyncWithHttpInfo($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
     {
         $returnType = '\Selectwin\Model\ListCheckoutPaymentLinks200ResponseDataInner';
-        $request = $this->updateCheckoutPaymentLinkPatchRequest($payment_link_id, $update_checkout_payment_link_request, $contentType);
+        $request = $this->updateCheckoutPaymentLinkPatchRequest($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -4137,13 +5972,14 @@ class CheckoutApi
      * Create request for operation 'updateCheckoutPaymentLinkPatch'
      *
      * @param  string $payment_link_id Public identifier (link_…) (required)
-     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkRequest $update_checkout_payment_link_request (required)
+     * @param  \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest $update_checkout_payment_link_patch_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutPaymentLinkPatch'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateCheckoutPaymentLinkPatchRequest($payment_link_id, $update_checkout_payment_link_request, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
+    public function updateCheckoutPaymentLinkPatchRequest($payment_link_id, $update_checkout_payment_link_patch_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutPaymentLinkPatch'][0])
     {
 
         // verify the required parameter 'payment_link_id' is set
@@ -4156,13 +5992,17 @@ class CheckoutApi
             throw new \InvalidArgumentException("invalid value for \"payment_link_id\" when calling CheckoutApi.updateCheckoutPaymentLinkPatch, must conform to the pattern /^(link)_.+$/.");
         }
         
-        // verify the required parameter 'update_checkout_payment_link_request' is set
-        if ($update_checkout_payment_link_request === null || (is_array($update_checkout_payment_link_request) && count($update_checkout_payment_link_request) === 0)) {
+        // verify the required parameter 'update_checkout_payment_link_patch_request' is set
+        if ($update_checkout_payment_link_patch_request === null || (is_array($update_checkout_payment_link_patch_request) && count($update_checkout_payment_link_patch_request) === 0)) {
             throw new \InvalidArgumentException(
-                'Missing the required parameter $update_checkout_payment_link_request when calling updateCheckoutPaymentLinkPatch'
+                'Missing the required parameter $update_checkout_payment_link_patch_request when calling updateCheckoutPaymentLinkPatch'
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.updateCheckoutPaymentLinkPatch, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/payment-links/{paymentLinkId}';
         $formParams = [];
@@ -4172,6 +6012,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($payment_link_id !== null) {
@@ -4190,12 +6034,12 @@ class CheckoutApi
         );
 
         // for model (json/xml)
-        if (isset($update_checkout_payment_link_request)) {
+        if (isset($update_checkout_payment_link_patch_request)) {
             if (stripos($headers['Content-Type'], 'application/json') !== false) {
                 # if Content-Type contains "application/json", json_encode the body
-                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($update_checkout_payment_link_request));
+                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($update_checkout_payment_link_patch_request));
             } else {
-                $httpBody = $update_checkout_payment_link_request;
+                $httpBody = $update_checkout_payment_link_patch_request;
             }
         } elseif (count($formParams) > 0) {
             if ($multipart) {
@@ -4259,15 +6103,16 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutSessionRequest $update_checkout_session_request update_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\UpdateCheckoutSession200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateCheckoutSession($session_id, $update_checkout_session_request, string $contentType = self::contentTypes['updateCheckoutSession'][0])
+    public function updateCheckoutSession($session_id, $update_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutSession'][0])
     {
-        list($response) = $this->updateCheckoutSessionWithHttpInfo($session_id, $update_checkout_session_request, $contentType);
+        list($response) = $this->updateCheckoutSessionWithHttpInfo($session_id, $update_checkout_session_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -4278,15 +6123,16 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutSessionRequest $update_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutSession'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\CreateCheckoutSession201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\UpdateCheckoutSession200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateCheckoutSessionWithHttpInfo($session_id, $update_checkout_session_request, string $contentType = self::contentTypes['updateCheckoutSession'][0])
+    public function updateCheckoutSessionWithHttpInfo($session_id, $update_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutSession'][0])
     {
-        $request = $this->updateCheckoutSessionRequest($session_id, $update_checkout_session_request, $contentType);
+        $request = $this->updateCheckoutSessionRequest($session_id, $update_checkout_session_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -4314,7 +6160,7 @@ class CheckoutApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\CreateCheckoutSession201Response',
+                        '\Selectwin\Model\UpdateCheckoutSession200Response',
                         $request,
                         $response,
                     );
@@ -4372,7 +6218,7 @@ class CheckoutApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\CreateCheckoutSession201Response',
+                '\Selectwin\Model\UpdateCheckoutSession200Response',
                 $request,
                 $response,
             );
@@ -4381,7 +6227,7 @@ class CheckoutApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\CreateCheckoutSession201Response',
+                        '\Selectwin\Model\UpdateCheckoutSession200Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -4448,14 +6294,15 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutSessionRequest $update_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCheckoutSessionAsync($session_id, $update_checkout_session_request, string $contentType = self::contentTypes['updateCheckoutSession'][0])
+    public function updateCheckoutSessionAsync($session_id, $update_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutSession'][0])
     {
-        return $this->updateCheckoutSessionAsyncWithHttpInfo($session_id, $update_checkout_session_request, $contentType)
+        return $this->updateCheckoutSessionAsyncWithHttpInfo($session_id, $update_checkout_session_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -4470,15 +6317,16 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutSessionRequest $update_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCheckoutSessionAsyncWithHttpInfo($session_id, $update_checkout_session_request, string $contentType = self::contentTypes['updateCheckoutSession'][0])
+    public function updateCheckoutSessionAsyncWithHttpInfo($session_id, $update_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutSession'][0])
     {
-        $returnType = '\Selectwin\Model\CreateCheckoutSession201Response';
-        $request = $this->updateCheckoutSessionRequest($session_id, $update_checkout_session_request, $contentType);
+        $returnType = '\Selectwin\Model\UpdateCheckoutSession200Response';
+        $request = $this->updateCheckoutSessionRequest($session_id, $update_checkout_session_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -4521,12 +6369,13 @@ class CheckoutApi
      *
      * @param  string $session_id Public identifier (sess_/ckts_/ses_…) (required)
      * @param  \Selectwin\Model\UpdateCheckoutSessionRequest $update_checkout_session_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCheckoutSession'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateCheckoutSessionRequest($session_id, $update_checkout_session_request, string $contentType = self::contentTypes['updateCheckoutSession'][0])
+    public function updateCheckoutSessionRequest($session_id, $update_checkout_session_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCheckoutSession'][0])
     {
 
         // verify the required parameter 'session_id' is set
@@ -4546,6 +6395,10 @@ class CheckoutApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CheckoutApi.updateCheckoutSession, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/checkouts/sessions/{sessionId}';
         $formParams = [];
@@ -4555,6 +6408,10 @@ class CheckoutApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($session_id !== null) {

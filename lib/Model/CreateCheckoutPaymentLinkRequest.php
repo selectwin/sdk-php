@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -66,6 +66,8 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         'available_at' => '\DateTime',
         'editable' => 'bool',
         'template_id' => 'string',
+        'domain_id' => 'string',
+        'integration_id' => 'string',
         'metadata' => 'array<string,mixed>'
     ];
 
@@ -85,6 +87,8 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         'available_at' => 'date-time',
         'editable' => null,
         'template_id' => null,
+        'domain_id' => null,
+        'integration_id' => null,
         'metadata' => null
     ];
 
@@ -102,6 +106,8 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         'available_at' => false,
         'editable' => false,
         'template_id' => false,
+        'domain_id' => false,
+        'integration_id' => false,
         'metadata' => false
     ];
 
@@ -199,6 +205,8 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         'available_at' => 'availableAt',
         'editable' => 'editable',
         'template_id' => 'templateId',
+        'domain_id' => 'domainId',
+        'integration_id' => 'integrationId',
         'metadata' => 'metadata'
     ];
 
@@ -216,6 +224,8 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         'available_at' => 'setAvailableAt',
         'editable' => 'setEditable',
         'template_id' => 'setTemplateId',
+        'domain_id' => 'setDomainId',
+        'integration_id' => 'setIntegrationId',
         'metadata' => 'setMetadata'
     ];
 
@@ -233,6 +243,8 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         'available_at' => 'getAvailableAt',
         'editable' => 'getEditable',
         'template_id' => 'getTemplateId',
+        'domain_id' => 'getDomainId',
+        'integration_id' => 'getIntegrationId',
         'metadata' => 'getMetadata'
     ];
 
@@ -301,6 +313,8 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         $this->setIfExists('available_at', $data ?? [], null);
         $this->setIfExists('editable', $data ?? [], false);
         $this->setIfExists('template_id', $data ?? [], null);
+        $this->setIfExists('domain_id', $data ?? [], null);
+        $this->setIfExists('integration_id', $data ?? [], null);
         $this->setIfExists('metadata', $data ?? [], null);
     }
 
@@ -361,8 +375,24 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
             $invalidProperties[] = "invalid value for 'custom_inputs', number of items must be less than or equal to 50.";
         }
 
+        if (!is_null($this->container['expires_at']) && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $this->container['expires_at'])) {
+            $invalidProperties[] = "invalid value for 'expires_at', must be conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.";
+        }
+
+        if (!is_null($this->container['available_at']) && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $this->container['available_at'])) {
+            $invalidProperties[] = "invalid value for 'available_at', must be conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.";
+        }
+
         if (!is_null($this->container['template_id']) && !preg_match("/^(tmpl|ckt)_.+$/", $this->container['template_id'])) {
             $invalidProperties[] = "invalid value for 'template_id', must be conform to the pattern /^(tmpl|ckt)_.+$/.";
+        }
+
+        if (!is_null($this->container['domain_id']) && !preg_match("/^(dmn|host|cdm)_.+$/", $this->container['domain_id'])) {
+            $invalidProperties[] = "invalid value for 'domain_id', must be conform to the pattern /^(dmn|host|cdm)_.+$/.";
+        }
+
+        if (!is_null($this->container['integration_id']) && !preg_match("/^(app)_.+$/", $this->container['integration_id'])) {
+            $invalidProperties[] = "invalid value for 'integration_id', must be conform to the pattern /^(app)_.+$/.";
         }
 
         return $invalidProperties;
@@ -393,7 +423,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets name
      *
-     * @param string $name name
+     * @param string $name Link name, for your reference.
      *
      * @return self
      */
@@ -427,7 +457,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets items
      *
-     * @param \Selectwin\Model\CreateCheckoutPaymentLinkRequestItemsInner[] $items items
+     * @param \Selectwin\Model\CreateCheckoutPaymentLinkRequestItemsInner[] $items The fixed cart of the link (1–100 lines).
      *
      * @return self
      */
@@ -461,7 +491,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets discounts
      *
-     * @param string[]|null $discounts discounts
+     * @param string[]|null $discounts Coupon codes applied when the link opens (validated at charge time).
      *
      * @return self
      */
@@ -492,7 +522,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets custom_inputs
      *
-     * @param array<string,mixed>[]|null $custom_inputs custom_inputs
+     * @param array<string,mixed>[]|null $custom_inputs Extra fields the checkout asks the buyer (free JSON, up to 50).
      *
      * @return self
      */
@@ -523,7 +553,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets expires_at
      *
-     * @param \DateTime|null $expires_at expires_at
+     * @param \DateTime|null $expires_at When the link stops opening.
      *
      * @return self
      */
@@ -532,6 +562,11 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         if (is_null($expires_at)) {
             throw new \InvalidArgumentException('non-nullable expires_at cannot be null');
         }
+
+        if ((!preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", ObjectSerializer::toString($expires_at)))) {
+            throw new \InvalidArgumentException("invalid value for \$expires_at when calling CreateCheckoutPaymentLinkRequest., must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+
         $this->container['expires_at'] = $expires_at;
 
         return $this;
@@ -550,7 +585,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets available_at
      *
-     * @param \DateTime|null $available_at available_at
+     * @param \DateTime|null $available_at When the link starts opening.
      *
      * @return self
      */
@@ -559,6 +594,11 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
         if (is_null($available_at)) {
             throw new \InvalidArgumentException('non-nullable available_at cannot be null');
         }
+
+        if ((!preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", ObjectSerializer::toString($available_at)))) {
+            throw new \InvalidArgumentException("invalid value for \$available_at when calling CreateCheckoutPaymentLinkRequest., must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+
         $this->container['available_at'] = $available_at;
 
         return $this;
@@ -577,7 +617,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets editable
      *
-     * @param bool|null $editable editable
+     * @param bool|null $editable Whether the buyer can change the quantities.
      *
      * @return self
      */
@@ -604,7 +644,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets template_id
      *
-     * @param string|null $template_id Public identifier (tmpl_/ckt_…)
+     * @param string|null $template_id A checkout template of yours (look and feel); omitted = the default checkout.
      *
      * @return self
      */
@@ -624,6 +664,70 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     }
 
     /**
+     * Gets domain_id
+     *
+     * @return string|null
+     */
+    public function getDomainId()
+    {
+        return $this->container['domain_id'];
+    }
+
+    /**
+     * Sets domain_id
+     *
+     * @param string|null $domain_id The host the URL is built on: one of your ready checkout domains. Omitted = your oldest ready checkout domain, else the platform domain (`pay.selectwin.io`) when you have none.
+     *
+     * @return self
+     */
+    public function setDomainId($domain_id)
+    {
+        if (is_null($domain_id)) {
+            throw new \InvalidArgumentException('non-nullable domain_id cannot be null');
+        }
+
+        if ((!preg_match("/^(dmn|host|cdm)_.+$/", ObjectSerializer::toString($domain_id)))) {
+            throw new \InvalidArgumentException("invalid value for \$domain_id when calling CreateCheckoutPaymentLinkRequest., must conform to the pattern /^(dmn|host|cdm)_.+$/.");
+        }
+
+        $this->container['domain_id'] = $domain_id;
+
+        return $this;
+    }
+
+    /**
+     * Gets integration_id
+     *
+     * @return string|null
+     */
+    public function getIntegrationId()
+    {
+        return $this->container['integration_id'];
+    }
+
+    /**
+     * Sets integration_id
+     *
+     * @param string|null $integration_id The integration a sale through this link belongs to (`app_…`): the checkout session is stamped with it.
+     *
+     * @return self
+     */
+    public function setIntegrationId($integration_id)
+    {
+        if (is_null($integration_id)) {
+            throw new \InvalidArgumentException('non-nullable integration_id cannot be null');
+        }
+
+        if ((!preg_match("/^(app)_.+$/", ObjectSerializer::toString($integration_id)))) {
+            throw new \InvalidArgumentException("invalid value for \$integration_id when calling CreateCheckoutPaymentLinkRequest., must conform to the pattern /^(app)_.+$/.");
+        }
+
+        $this->container['integration_id'] = $integration_id;
+
+        return $this;
+    }
+
+    /**
      * Gets metadata
      *
      * @return array<string,mixed>|null
@@ -636,7 +740,7 @@ class CreateCheckoutPaymentLinkRequest implements ModelInterface, ArrayAccess, \
     /**
      * Sets metadata
      *
-     * @param array<string,mixed>|null $metadata metadata
+     * @param array<string,mixed>|null $metadata Free JSON object — at most 50 keys, keys up to 40 characters, each value up to 500 characters (its JSON, when not a string), the whole object up to 8192 bytes as JSON.
      *
      * @return self
      */

@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -157,15 +157,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  \Selectwin\Model\CreateProductRequestVariantsInner $create_product_request_variants_inner create_product_request_variants_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createProductVariant($product_id, $create_product_request_variants_inner, string $contentType = self::contentTypes['createProductVariant'][0])
+    public function createProductVariant($product_id, $create_product_request_variants_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['createProductVariant'][0])
     {
-        list($response) = $this->createProductVariantWithHttpInfo($product_id, $create_product_request_variants_inner, $contentType);
+        list($response) = $this->createProductVariantWithHttpInfo($product_id, $create_product_request_variants_inner, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -176,15 +177,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  \Selectwin\Model\CreateProductRequestVariantsInner $create_product_request_variants_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createProductVariantWithHttpInfo($product_id, $create_product_request_variants_inner, string $contentType = self::contentTypes['createProductVariant'][0])
+    public function createProductVariantWithHttpInfo($product_id, $create_product_request_variants_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['createProductVariant'][0])
     {
-        $request = $this->createProductVariantRequest($product_id, $create_product_request_variants_inner, $contentType);
+        $request = $this->createProductVariantRequest($product_id, $create_product_request_variants_inner, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -212,7 +214,7 @@ class ProductsVariantsApi
             switch($statusCode) {
                 case 201:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $request,
                         $response,
                     );
@@ -270,7 +272,7 @@ class ProductsVariantsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                 $request,
                 $response,
             );
@@ -279,7 +281,7 @@ class ProductsVariantsApi
                 case 201:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -346,14 +348,15 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  \Selectwin\Model\CreateProductRequestVariantsInner $create_product_request_variants_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createProductVariantAsync($product_id, $create_product_request_variants_inner, string $contentType = self::contentTypes['createProductVariant'][0])
+    public function createProductVariantAsync($product_id, $create_product_request_variants_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['createProductVariant'][0])
     {
-        return $this->createProductVariantAsyncWithHttpInfo($product_id, $create_product_request_variants_inner, $contentType)
+        return $this->createProductVariantAsyncWithHttpInfo($product_id, $create_product_request_variants_inner, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -368,15 +371,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  \Selectwin\Model\CreateProductRequestVariantsInner $create_product_request_variants_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createProductVariantAsyncWithHttpInfo($product_id, $create_product_request_variants_inner, string $contentType = self::contentTypes['createProductVariant'][0])
+    public function createProductVariantAsyncWithHttpInfo($product_id, $create_product_request_variants_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['createProductVariant'][0])
     {
-        $returnType = '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner';
-        $request = $this->createProductVariantRequest($product_id, $create_product_request_variants_inner, $contentType);
+        $returnType = '\Selectwin\Model\CreateProduct201ResponseVariantsInner';
+        $request = $this->createProductVariantRequest($product_id, $create_product_request_variants_inner, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -419,12 +423,13 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  \Selectwin\Model\CreateProductRequestVariantsInner $create_product_request_variants_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createProductVariantRequest($product_id, $create_product_request_variants_inner, string $contentType = self::contentTypes['createProductVariant'][0])
+    public function createProductVariantRequest($product_id, $create_product_request_variants_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['createProductVariant'][0])
     {
 
         // verify the required parameter 'product_id' is set
@@ -444,6 +449,10 @@ class ProductsVariantsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.createProductVariant, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/products/{productId}/variants';
         $formParams = [];
@@ -453,6 +462,10 @@ class ProductsVariantsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($product_id !== null) {
@@ -540,15 +553,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteProductVariant($product_id, $variant_id, string $contentType = self::contentTypes['deleteProductVariant'][0])
+    public function deleteProductVariant($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteProductVariant'][0])
     {
-        list($response) = $this->deleteProductVariantWithHttpInfo($product_id, $variant_id, $contentType);
+        list($response) = $this->deleteProductVariantWithHttpInfo($product_id, $variant_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -559,15 +573,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteProductVariantWithHttpInfo($product_id, $variant_id, string $contentType = self::contentTypes['deleteProductVariant'][0])
+    public function deleteProductVariantWithHttpInfo($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteProductVariant'][0])
     {
-        $request = $this->deleteProductVariantRequest($product_id, $variant_id, $contentType);
+        $request = $this->deleteProductVariantRequest($product_id, $variant_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -612,6 +627,12 @@ class ProductsVariantsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -679,6 +700,14 @@ class ProductsVariantsApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -701,14 +730,15 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteProductVariantAsync($product_id, $variant_id, string $contentType = self::contentTypes['deleteProductVariant'][0])
+    public function deleteProductVariantAsync($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteProductVariant'][0])
     {
-        return $this->deleteProductVariantAsyncWithHttpInfo($product_id, $variant_id, $contentType)
+        return $this->deleteProductVariantAsyncWithHttpInfo($product_id, $variant_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -723,15 +753,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteProductVariantAsyncWithHttpInfo($product_id, $variant_id, string $contentType = self::contentTypes['deleteProductVariant'][0])
+    public function deleteProductVariantAsyncWithHttpInfo($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteProductVariant'][0])
     {
         $returnType = '\Selectwin\Model\DeleteProductVariant200Response';
-        $request = $this->deleteProductVariantRequest($product_id, $variant_id, $contentType);
+        $request = $this->deleteProductVariantRequest($product_id, $variant_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -774,12 +805,13 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteProductVariantRequest($product_id, $variant_id, string $contentType = self::contentTypes['deleteProductVariant'][0])
+    public function deleteProductVariantRequest($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteProductVariant'][0])
     {
 
         // verify the required parameter 'product_id' is set
@@ -802,6 +834,10 @@ class ProductsVariantsApi
             throw new \InvalidArgumentException("invalid value for \"variant_id\" when calling ProductsVariantsApi.deleteProductVariant, must conform to the pattern /^(var|prv)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.deleteProductVariant, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/products/{productId}/variants/{variantId}';
         $formParams = [];
@@ -811,6 +847,10 @@ class ProductsVariantsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($product_id !== null) {
@@ -898,15 +938,16 @@ class ProductsVariantsApi
      * Delete a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteVariant($variant_id, string $contentType = self::contentTypes['deleteVariant'][0])
+    public function deleteVariant($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteVariant'][0])
     {
-        list($response) = $this->deleteVariantWithHttpInfo($variant_id, $contentType);
+        list($response) = $this->deleteVariantWithHttpInfo($variant_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -916,15 +957,16 @@ class ProductsVariantsApi
      * Delete a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\DeleteProductVariant200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteVariantWithHttpInfo($variant_id, string $contentType = self::contentTypes['deleteVariant'][0])
+    public function deleteVariantWithHttpInfo($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteVariant'][0])
     {
-        $request = $this->deleteVariantRequest($variant_id, $contentType);
+        $request = $this->deleteVariantRequest($variant_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -969,6 +1011,12 @@ class ProductsVariantsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -1036,6 +1084,14 @@ class ProductsVariantsApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -1057,14 +1113,15 @@ class ProductsVariantsApi
      * Delete a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteVariantAsync($variant_id, string $contentType = self::contentTypes['deleteVariant'][0])
+    public function deleteVariantAsync($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteVariant'][0])
     {
-        return $this->deleteVariantAsyncWithHttpInfo($variant_id, $contentType)
+        return $this->deleteVariantAsyncWithHttpInfo($variant_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1078,15 +1135,16 @@ class ProductsVariantsApi
      * Delete a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteVariantAsyncWithHttpInfo($variant_id, string $contentType = self::contentTypes['deleteVariant'][0])
+    public function deleteVariantAsyncWithHttpInfo($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteVariant'][0])
     {
         $returnType = '\Selectwin\Model\DeleteProductVariant200Response';
-        $request = $this->deleteVariantRequest($variant_id, $contentType);
+        $request = $this->deleteVariantRequest($variant_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1128,12 +1186,13 @@ class ProductsVariantsApi
      * Create request for operation 'deleteVariant'
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteVariantRequest($variant_id, string $contentType = self::contentTypes['deleteVariant'][0])
+    public function deleteVariantRequest($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteVariant'][0])
     {
 
         // verify the required parameter 'variant_id' is set
@@ -1146,6 +1205,10 @@ class ProductsVariantsApi
             throw new \InvalidArgumentException("invalid value for \"variant_id\" when calling ProductsVariantsApi.deleteVariant, must conform to the pattern /^(var|prv)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.deleteVariant, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/variants/{variantId}';
         $formParams = [];
@@ -1155,6 +1218,10 @@ class ProductsVariantsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($variant_id !== null) {
@@ -1235,15 +1302,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getProductVariant($product_id, $variant_id, string $contentType = self::contentTypes['getProductVariant'][0])
+    public function getProductVariant($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getProductVariant'][0])
     {
-        list($response) = $this->getProductVariantWithHttpInfo($product_id, $variant_id, $contentType);
+        list($response) = $this->getProductVariantWithHttpInfo($product_id, $variant_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1254,15 +1322,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getProductVariantWithHttpInfo($product_id, $variant_id, string $contentType = self::contentTypes['getProductVariant'][0])
+    public function getProductVariantWithHttpInfo($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getProductVariant'][0])
     {
-        $request = $this->getProductVariantRequest($product_id, $variant_id, $contentType);
+        $request = $this->getProductVariantRequest($product_id, $variant_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1290,7 +1359,7 @@ class ProductsVariantsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $request,
                         $response,
                     );
@@ -1336,7 +1405,7 @@ class ProductsVariantsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                 $request,
                 $response,
             );
@@ -1345,7 +1414,7 @@ class ProductsVariantsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -1396,14 +1465,15 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getProductVariantAsync($product_id, $variant_id, string $contentType = self::contentTypes['getProductVariant'][0])
+    public function getProductVariantAsync($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getProductVariant'][0])
     {
-        return $this->getProductVariantAsyncWithHttpInfo($product_id, $variant_id, $contentType)
+        return $this->getProductVariantAsyncWithHttpInfo($product_id, $variant_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1418,15 +1488,16 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getProductVariantAsyncWithHttpInfo($product_id, $variant_id, string $contentType = self::contentTypes['getProductVariant'][0])
+    public function getProductVariantAsyncWithHttpInfo($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getProductVariant'][0])
     {
-        $returnType = '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner';
-        $request = $this->getProductVariantRequest($product_id, $variant_id, $contentType);
+        $returnType = '\Selectwin\Model\CreateProduct201ResponseVariantsInner';
+        $request = $this->getProductVariantRequest($product_id, $variant_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1469,12 +1540,13 @@ class ProductsVariantsApi
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getProductVariantRequest($product_id, $variant_id, string $contentType = self::contentTypes['getProductVariant'][0])
+    public function getProductVariantRequest($product_id, $variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getProductVariant'][0])
     {
 
         // verify the required parameter 'product_id' is set
@@ -1497,6 +1569,10 @@ class ProductsVariantsApi
             throw new \InvalidArgumentException("invalid value for \"variant_id\" when calling ProductsVariantsApi.getProductVariant, must conform to the pattern /^(var|prv)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.getProductVariant, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/products/{productId}/variants/{variantId}';
         $formParams = [];
@@ -1506,6 +1582,10 @@ class ProductsVariantsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($product_id !== null) {
@@ -1593,15 +1673,16 @@ class ProductsVariantsApi
      * Retrieve a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getVariant($variant_id, string $contentType = self::contentTypes['getVariant'][0])
+    public function getVariant($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getVariant'][0])
     {
-        list($response) = $this->getVariantWithHttpInfo($variant_id, $contentType);
+        list($response) = $this->getVariantWithHttpInfo($variant_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1611,15 +1692,16 @@ class ProductsVariantsApi
      * Retrieve a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getVariantWithHttpInfo($variant_id, string $contentType = self::contentTypes['getVariant'][0])
+    public function getVariantWithHttpInfo($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getVariant'][0])
     {
-        $request = $this->getVariantRequest($variant_id, $contentType);
+        $request = $this->getVariantRequest($variant_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1647,7 +1729,7 @@ class ProductsVariantsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $request,
                         $response,
                     );
@@ -1693,7 +1775,7 @@ class ProductsVariantsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                 $request,
                 $response,
             );
@@ -1702,7 +1784,7 @@ class ProductsVariantsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -1752,14 +1834,15 @@ class ProductsVariantsApi
      * Retrieve a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getVariantAsync($variant_id, string $contentType = self::contentTypes['getVariant'][0])
+    public function getVariantAsync($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getVariant'][0])
     {
-        return $this->getVariantAsyncWithHttpInfo($variant_id, $contentType)
+        return $this->getVariantAsyncWithHttpInfo($variant_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1773,15 +1856,16 @@ class ProductsVariantsApi
      * Retrieve a product variant
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getVariantAsyncWithHttpInfo($variant_id, string $contentType = self::contentTypes['getVariant'][0])
+    public function getVariantAsyncWithHttpInfo($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getVariant'][0])
     {
-        $returnType = '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner';
-        $request = $this->getVariantRequest($variant_id, $contentType);
+        $returnType = '\Selectwin\Model\CreateProduct201ResponseVariantsInner';
+        $request = $this->getVariantRequest($variant_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1823,12 +1907,13 @@ class ProductsVariantsApi
      * Create request for operation 'getVariant'
      *
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getVariantRequest($variant_id, string $contentType = self::contentTypes['getVariant'][0])
+    public function getVariantRequest($variant_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getVariant'][0])
     {
 
         // verify the required parameter 'variant_id' is set
@@ -1841,6 +1926,10 @@ class ProductsVariantsApi
             throw new \InvalidArgumentException("invalid value for \"variant_id\" when calling ProductsVariantsApi.getVariant, must conform to the pattern /^(var|prv)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.getVariant, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/variants/{variantId}';
         $formParams = [];
@@ -1850,6 +1939,10 @@ class ProductsVariantsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($variant_id !== null) {
@@ -1928,28 +2021,29 @@ class ProductsVariantsApi
      *
      * List all product variants
      *
-     * @param  int|null $limit limit (optional, default to 999999)
-     * @param  int|null $offset offset (optional, default to 0)
-     * @param  string|null $sort sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku sku (optional)
+     * @param  int|null $limit Maximum number of variants returned (no pagination). (optional, default to 2000)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled enabled (optional)
-     * @param  string|null $product_id Public identifier (prd_/pro_…) (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $product_id Only the variants of this product. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAllVariants'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner[]|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateProduct201ResponseVariantsInner[]|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listAllVariants($limit = 999999, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, string $contentType = self::contentTypes['listAllVariants'][0])
+    public function listAllVariants($limit = 2000, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAllVariants'][0])
     {
-        list($response) = $this->listAllVariantsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $contentType);
+        list($response) = $this->listAllVariantsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1958,28 +2052,29 @@ class ProductsVariantsApi
      *
      * List all product variants
      *
-     * @param  int|null $limit (optional, default to 999999)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  int|null $limit Maximum number of variants returned (no pagination). (optional, default to 2000)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
-     * @param  string|null $product_id Public identifier (prd_/pro_…) (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $product_id Only the variants of this product. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAllVariants'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner[]|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateProduct201ResponseVariantsInner[]|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listAllVariantsWithHttpInfo($limit = 999999, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, string $contentType = self::contentTypes['listAllVariants'][0])
+    public function listAllVariantsWithHttpInfo($limit = 2000, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAllVariants'][0])
     {
-        $request = $this->listAllVariantsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $contentType);
+        $request = $this->listAllVariantsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2007,7 +2102,7 @@ class ProductsVariantsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner[]',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner[]',
                         $request,
                         $response,
                     );
@@ -2047,7 +2142,7 @@ class ProductsVariantsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner[]',
+                '\Selectwin\Model\CreateProduct201ResponseVariantsInner[]',
                 $request,
                 $response,
             );
@@ -2056,7 +2151,7 @@ class ProductsVariantsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner[]',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner[]',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -2097,27 +2192,28 @@ class ProductsVariantsApi
      *
      * List all product variants
      *
-     * @param  int|null $limit (optional, default to 999999)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  int|null $limit Maximum number of variants returned (no pagination). (optional, default to 2000)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
-     * @param  string|null $product_id Public identifier (prd_/pro_…) (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $product_id Only the variants of this product. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAllVariants'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listAllVariantsAsync($limit = 999999, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, string $contentType = self::contentTypes['listAllVariants'][0])
+    public function listAllVariantsAsync($limit = 2000, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAllVariants'][0])
     {
-        return $this->listAllVariantsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $contentType)
+        return $this->listAllVariantsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2130,28 +2226,29 @@ class ProductsVariantsApi
      *
      * List all product variants
      *
-     * @param  int|null $limit (optional, default to 999999)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  int|null $limit Maximum number of variants returned (no pagination). (optional, default to 2000)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
-     * @param  string|null $product_id Public identifier (prd_/pro_…) (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $product_id Only the variants of this product. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAllVariants'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listAllVariantsAsyncWithHttpInfo($limit = 999999, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, string $contentType = self::contentTypes['listAllVariants'][0])
+    public function listAllVariantsAsyncWithHttpInfo($limit = 2000, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAllVariants'][0])
     {
-        $returnType = '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner[]';
-        $request = $this->listAllVariantsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $contentType);
+        $returnType = '\Selectwin\Model\CreateProduct201ResponseVariantsInner[]';
+        $request = $this->listAllVariantsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $product_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2192,29 +2289,30 @@ class ProductsVariantsApi
     /**
      * Create request for operation 'listAllVariants'
      *
-     * @param  int|null $limit (optional, default to 999999)
-     * @param  int|null $offset (optional, default to 0)
-     * @param  string|null $sort (optional, default to 'ascending')
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  int|null $limit Maximum number of variants returned (no pagination). (optional, default to 2000)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
+     * @param  string|null $sort Order by creation date. (optional, default to 'ascending')
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
-     * @param  string|null $product_id Public identifier (prd_/pro_…) (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $product_id Only the variants of this product. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listAllVariants'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listAllVariantsRequest($limit = 999999, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, string $contentType = self::contentTypes['listAllVariants'][0])
+    public function listAllVariantsRequest($limit = 2000, $offset = 0, $sort = 'ascending', $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $product_id = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listAllVariants'][0])
     {
 
-        if ($limit !== null && $limit > 999999) {
-            throw new \InvalidArgumentException('invalid value for "$limit" when calling ProductsVariantsApi.listAllVariants, must be smaller than or equal to 999999.');
+        if ($limit !== null && $limit > 2000) {
+            throw new \InvalidArgumentException('invalid value for "$limit" when calling ProductsVariantsApi.listAllVariants, must be smaller than or equal to 2000.');
         }
         if ($limit !== null && $limit < 1) {
             throw new \InvalidArgumentException('invalid value for "$limit" when calling ProductsVariantsApi.listAllVariants, must be bigger than or equal to 1.');
@@ -2226,10 +2324,22 @@ class ProductsVariantsApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling ProductsVariantsApi.listAllVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling ProductsVariantsApi.listAllVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling ProductsVariantsApi.listAllVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling ProductsVariantsApi.listAllVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
         if ($id !== null && !preg_match("/^(var|prv)_.+$/", $id)) {
             throw new \InvalidArgumentException("invalid value for \"id\" when calling ProductsVariantsApi.listAllVariants, must conform to the pattern /^(var|prv)_.+$/.");
         }
@@ -2245,6 +2355,10 @@ class ProductsVariantsApi
 
         if ($product_id !== null && !preg_match("/^(prd|pro)_.+$/", $product_id)) {
             throw new \InvalidArgumentException("invalid value for \"product_id\" when calling ProductsVariantsApi.listAllVariants, must conform to the pattern /^(prd|pro)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.listAllVariants, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
         }
         
 
@@ -2373,6 +2487,10 @@ class ProductsVariantsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -2444,27 +2562,28 @@ class ProductsVariantsApi
      * List product variants
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku sku (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled enabled (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listProductVariants'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListProductVariants200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listProductVariants($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, string $contentType = self::contentTypes['listProductVariants'][0])
+    public function listProductVariants($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listProductVariants'][0])
     {
-        list($response) = $this->listProductVariantsWithHttpInfo($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $contentType);
+        list($response) = $this->listProductVariantsWithHttpInfo($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2474,27 +2593,28 @@ class ProductsVariantsApi
      * List product variants
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listProductVariants'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListProductVariants200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listProductVariantsWithHttpInfo($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, string $contentType = self::contentTypes['listProductVariants'][0])
+    public function listProductVariantsWithHttpInfo($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listProductVariants'][0])
     {
-        $request = $this->listProductVariantsRequest($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $contentType);
+        $request = $this->listProductVariantsRequest($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2627,26 +2747,27 @@ class ProductsVariantsApi
      * List product variants
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listProductVariants'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listProductVariantsAsync($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, string $contentType = self::contentTypes['listProductVariants'][0])
+    public function listProductVariantsAsync($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listProductVariants'][0])
     {
-        return $this->listProductVariantsAsyncWithHttpInfo($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $contentType)
+        return $this->listProductVariantsAsyncWithHttpInfo($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2660,27 +2781,28 @@ class ProductsVariantsApi
      * List product variants
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listProductVariants'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listProductVariantsAsyncWithHttpInfo($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, string $contentType = self::contentTypes['listProductVariants'][0])
+    public function listProductVariantsAsyncWithHttpInfo($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listProductVariants'][0])
     {
         $returnType = '\Selectwin\Model\ListProductVariants200Response';
-        $request = $this->listProductVariantsRequest($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $contentType);
+        $request = $this->listProductVariantsRequest($product_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $sku, $currency, $enabled, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2722,24 +2844,25 @@ class ProductsVariantsApi
      * Create request for operation 'listProductVariants'
      *
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (var_/prv_…) (optional)
-     * @param  string|null $sku (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this variant. (optional)
+     * @param  string|null $sku Only the variant with this SKU. (optional)
      * @param  string|null $currency ISO 4217 currency code (optional)
-     * @param  bool|null $enabled (optional)
+     * @param  bool|null $enabled Only variants on sale (&#x60;true&#x60;) or not (&#x60;false&#x60;). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listProductVariants'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listProductVariantsRequest($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, string $contentType = self::contentTypes['listProductVariants'][0])
+    public function listProductVariantsRequest($product_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $sku = null, $currency = null, $enabled = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listProductVariants'][0])
     {
 
         // verify the required parameter 'product_id' is set
@@ -2765,10 +2888,22 @@ class ProductsVariantsApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling ProductsVariantsApi.listProductVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling ProductsVariantsApi.listProductVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling ProductsVariantsApi.listProductVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling ProductsVariantsApi.listProductVariants, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
         if ($id !== null && !preg_match("/^(var|prv)_.+$/", $id)) {
             throw new \InvalidArgumentException("invalid value for \"id\" when calling ProductsVariantsApi.listProductVariants, must conform to the pattern /^(var|prv)_.+$/.");
         }
@@ -2782,6 +2917,10 @@ class ProductsVariantsApi
         
 
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.listProductVariants, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/products/{productId}/variants';
         $formParams = [];
@@ -2899,6 +3038,10 @@ class ProductsVariantsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($product_id !== null) {
@@ -2980,15 +3123,16 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateProductVariant($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariant'][0])
+    public function updateProductVariant($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariant'][0])
     {
-        list($response) = $this->updateProductVariantWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $contentType);
+        list($response) = $this->updateProductVariantWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3000,15 +3144,16 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariant'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateProductVariantWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariant'][0])
+    public function updateProductVariantWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariant'][0])
     {
-        $request = $this->updateProductVariantRequest($product_id, $variant_id, $update_product_variant_put_request, $contentType);
+        $request = $this->updateProductVariantRequest($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3036,7 +3181,7 @@ class ProductsVariantsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $request,
                         $response,
                     );
@@ -3059,6 +3204,12 @@ class ProductsVariantsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -3094,7 +3245,7 @@ class ProductsVariantsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                 $request,
                 $response,
             );
@@ -3103,7 +3254,7 @@ class ProductsVariantsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -3133,6 +3284,14 @@ class ProductsVariantsApi
                     $e->setResponseObject($data);
                     throw $e;
                 case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
                         '\Selectwin\Model\ListCustomers403Response',
@@ -3171,14 +3330,15 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateProductVariantAsync($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariant'][0])
+    public function updateProductVariantAsync($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariant'][0])
     {
-        return $this->updateProductVariantAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $contentType)
+        return $this->updateProductVariantAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3194,15 +3354,16 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateProductVariantAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariant'][0])
+    public function updateProductVariantAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariant'][0])
     {
-        $returnType = '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner';
-        $request = $this->updateProductVariantRequest($product_id, $variant_id, $update_product_variant_put_request, $contentType);
+        $returnType = '\Selectwin\Model\CreateProduct201ResponseVariantsInner';
+        $request = $this->updateProductVariantRequest($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3246,12 +3407,13 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariant'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateProductVariantRequest($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariant'][0])
+    public function updateProductVariantRequest($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariant'][0])
     {
 
         // verify the required parameter 'product_id' is set
@@ -3281,6 +3443,10 @@ class ProductsVariantsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.updateProductVariant, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/products/{productId}/variants/{variantId}';
         $formParams = [];
@@ -3290,6 +3456,10 @@ class ProductsVariantsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($product_id !== null) {
@@ -3386,15 +3556,16 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariantPut'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateProductVariantPut($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariantPut'][0])
+    public function updateProductVariantPut($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariantPut'][0])
     {
-        list($response) = $this->updateProductVariantPutWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $contentType);
+        list($response) = $this->updateProductVariantPutWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3406,15 +3577,16 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariantPut'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateProduct201ResponseVariantsInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateProductVariantPutWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariantPut'][0])
+    public function updateProductVariantPutWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariantPut'][0])
     {
-        $request = $this->updateProductVariantPutRequest($product_id, $variant_id, $update_product_variant_put_request, $contentType);
+        $request = $this->updateProductVariantPutRequest($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3442,7 +3614,7 @@ class ProductsVariantsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $request,
                         $response,
                     );
@@ -3465,6 +3637,12 @@ class ProductsVariantsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -3500,7 +3678,7 @@ class ProductsVariantsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                 $request,
                 $response,
             );
@@ -3509,7 +3687,7 @@ class ProductsVariantsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner',
+                        '\Selectwin\Model\CreateProduct201ResponseVariantsInner',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -3539,6 +3717,14 @@ class ProductsVariantsApi
                     $e->setResponseObject($data);
                     throw $e;
                 case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
                         '\Selectwin\Model\ListCustomers403Response',
@@ -3577,14 +3763,15 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariantPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateProductVariantPutAsync($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariantPut'][0])
+    public function updateProductVariantPutAsync($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariantPut'][0])
     {
-        return $this->updateProductVariantPutAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $contentType)
+        return $this->updateProductVariantPutAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3600,15 +3787,16 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariantPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateProductVariantPutAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariantPut'][0])
+    public function updateProductVariantPutAsyncWithHttpInfo($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariantPut'][0])
     {
-        $returnType = '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInner';
-        $request = $this->updateProductVariantPutRequest($product_id, $variant_id, $update_product_variant_put_request, $contentType);
+        $returnType = '\Selectwin\Model\CreateProduct201ResponseVariantsInner';
+        $request = $this->updateProductVariantPutRequest($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3652,12 +3840,13 @@ class ProductsVariantsApi
      * @param  string $product_id Public identifier (prd_/pro_…) (required)
      * @param  string $variant_id Public identifier (var_/prv_…) (required)
      * @param  \Selectwin\Model\UpdateProductVariantPutRequest $update_product_variant_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateProductVariantPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateProductVariantPutRequest($product_id, $variant_id, $update_product_variant_put_request, string $contentType = self::contentTypes['updateProductVariantPut'][0])
+    public function updateProductVariantPutRequest($product_id, $variant_id, $update_product_variant_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateProductVariantPut'][0])
     {
 
         // verify the required parameter 'product_id' is set
@@ -3687,6 +3876,10 @@ class ProductsVariantsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling ProductsVariantsApi.updateProductVariantPut, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/products/{productId}/variants/{variantId}';
         $formParams = [];
@@ -3696,6 +3889,10 @@ class ProductsVariantsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($product_id !== null) {

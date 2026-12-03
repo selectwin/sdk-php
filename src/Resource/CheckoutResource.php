@@ -20,6 +20,11 @@ final class CheckoutResource extends AbstractResource
         return $this->call(fn () => $this->api->createCheckoutSession($this->model($body, \Selectwin\Model\CreateCheckoutSessionRequest::class)));
     }
 
+    public function createTelemetryToken(string $id)
+    {
+        return $this->call(fn () => $this->api->createCheckoutTelemetryToken($id));
+    }
+
     public function deletePaymentLink(string $id)
     {
         return $this->call(fn () => $this->api->deleteCheckoutPaymentLink($id));
@@ -40,6 +45,11 @@ final class CheckoutResource extends AbstractResource
         return $this->call(fn () => $this->api->getCheckoutSession($id));
     }
 
+    public function retrieveSessionBehavior(string $id)
+    {
+        return $this->call(fn () => $this->api->getCheckoutSessionBehavior($id));
+    }
+
     public function listPaymentLinks(array $params = []): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
@@ -49,6 +59,11 @@ final class CheckoutResource extends AbstractResource
             $limit,
             $offset,
         );
+    }
+
+    public function listSessionEvents(string $id)
+    {
+        return $this->call(fn () => $this->api->listCheckoutSessionEvents($id));
     }
 
     public function listSessions(array $params = []): \Selectwin\Pagination\Paginator
@@ -67,6 +82,11 @@ final class CheckoutResource extends AbstractResource
         return $this->call(fn () => $this->api->submitCheckoutPayment($id, $this->model($body, \Selectwin\Model\SubmitCheckoutPaymentRequest::class)));
     }
 
+    public function testPaymentLink(string $id)
+    {
+        return $this->call(fn () => $this->api->testCheckoutPaymentLink($id));
+    }
+
     public function updatePaymentLink(string $id, array|object $body)
     {
         return $this->call(fn () => $this->api->updateCheckoutPaymentLink($id, $this->model($body, \Selectwin\Model\UpdateCheckoutPaymentLinkRequest::class)));
@@ -74,7 +94,7 @@ final class CheckoutResource extends AbstractResource
 
     public function updatePaymentLinkPatch(string $id, array|object $body)
     {
-        return $this->call(fn () => $this->api->updateCheckoutPaymentLinkPatch($id, $this->model($body, \Selectwin\Model\UpdateCheckoutPaymentLinkRequest::class)));
+        return $this->call(fn () => $this->api->updateCheckoutPaymentLinkPatch($id, $this->model($body, \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest::class)));
     }
 
     public function updateSession(string $id, array|object $body)

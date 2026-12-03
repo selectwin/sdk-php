@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -141,6 +141,9 @@ class SubscriptionsApi
         'renewSubscriptionCycle' => [
             'application/json',
         ],
+        'requestSubscriptionCardUpdate' => [
+            'application/json',
+        ],
         'resumeSubscription' => [
             'application/json',
         ],
@@ -211,15 +214,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionItemRequest $add_subscription_item_request add_subscription_item_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function addSubscriptionItem($subscription_id, $add_subscription_item_request, string $contentType = self::contentTypes['addSubscriptionItem'][0])
+    public function addSubscriptionItem($subscription_id, $add_subscription_item_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionItem'][0])
     {
-        list($response) = $this->addSubscriptionItemWithHttpInfo($subscription_id, $add_subscription_item_request, $contentType);
+        list($response) = $this->addSubscriptionItemWithHttpInfo($subscription_id, $add_subscription_item_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -230,15 +234,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionItemRequest $add_subscription_item_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function addSubscriptionItemWithHttpInfo($subscription_id, $add_subscription_item_request, string $contentType = self::contentTypes['addSubscriptionItem'][0])
+    public function addSubscriptionItemWithHttpInfo($subscription_id, $add_subscription_item_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionItem'][0])
     {
-        $request = $this->addSubscriptionItemRequest($subscription_id, $add_subscription_item_request, $contentType);
+        $request = $this->addSubscriptionItemRequest($subscription_id, $add_subscription_item_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -400,14 +405,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionItemRequest $add_subscription_item_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function addSubscriptionItemAsync($subscription_id, $add_subscription_item_request, string $contentType = self::contentTypes['addSubscriptionItem'][0])
+    public function addSubscriptionItemAsync($subscription_id, $add_subscription_item_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionItem'][0])
     {
-        return $this->addSubscriptionItemAsyncWithHttpInfo($subscription_id, $add_subscription_item_request, $contentType)
+        return $this->addSubscriptionItemAsyncWithHttpInfo($subscription_id, $add_subscription_item_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -422,15 +428,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionItemRequest $add_subscription_item_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function addSubscriptionItemAsyncWithHttpInfo($subscription_id, $add_subscription_item_request, string $contentType = self::contentTypes['addSubscriptionItem'][0])
+    public function addSubscriptionItemAsyncWithHttpInfo($subscription_id, $add_subscription_item_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionItem'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionItems200ResponseDataInner';
-        $request = $this->addSubscriptionItemRequest($subscription_id, $add_subscription_item_request, $contentType);
+        $request = $this->addSubscriptionItemRequest($subscription_id, $add_subscription_item_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -473,12 +480,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionItemRequest $add_subscription_item_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function addSubscriptionItemRequest($subscription_id, $add_subscription_item_request, string $contentType = self::contentTypes['addSubscriptionItem'][0])
+    public function addSubscriptionItemRequest($subscription_id, $add_subscription_item_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionItem'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -498,6 +506,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.addSubscriptionItem, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/items';
         $formParams = [];
@@ -507,6 +519,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -594,15 +610,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CreateSubscriptionRequestSplitsInner $create_subscription_request_splits_inner create_subscription_request_splits_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\AddSubscriptionSplit201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function addSubscriptionSplit($subscription_id, $create_subscription_request_splits_inner, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
+    public function addSubscriptionSplit($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
     {
-        list($response) = $this->addSubscriptionSplitWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, $contentType);
+        list($response) = $this->addSubscriptionSplitWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -613,15 +630,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CreateSubscriptionRequestSplitsInner $create_subscription_request_splits_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\AddSubscriptionSplit201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function addSubscriptionSplitWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
+    public function addSubscriptionSplitWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
     {
-        $request = $this->addSubscriptionSplitRequest($subscription_id, $create_subscription_request_splits_inner, $contentType);
+        $request = $this->addSubscriptionSplitRequest($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -783,14 +801,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CreateSubscriptionRequestSplitsInner $create_subscription_request_splits_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function addSubscriptionSplitAsync($subscription_id, $create_subscription_request_splits_inner, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
+    public function addSubscriptionSplitAsync($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
     {
-        return $this->addSubscriptionSplitAsyncWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, $contentType)
+        return $this->addSubscriptionSplitAsyncWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -805,15 +824,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CreateSubscriptionRequestSplitsInner $create_subscription_request_splits_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function addSubscriptionSplitAsyncWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
+    public function addSubscriptionSplitAsyncWithHttpInfo($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
     {
         $returnType = '\Selectwin\Model\AddSubscriptionSplit201Response';
-        $request = $this->addSubscriptionSplitRequest($subscription_id, $create_subscription_request_splits_inner, $contentType);
+        $request = $this->addSubscriptionSplitRequest($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -856,12 +876,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CreateSubscriptionRequestSplitsInner $create_subscription_request_splits_inner (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function addSubscriptionSplitRequest($subscription_id, $create_subscription_request_splits_inner, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
+    public function addSubscriptionSplitRequest($subscription_id, $create_subscription_request_splits_inner, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionSplit'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -881,6 +902,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.addSubscriptionSplit, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/splits';
         $formParams = [];
@@ -890,6 +915,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -977,15 +1006,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionThresholdRequest $add_subscription_threshold_request add_subscription_threshold_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\AddSubscriptionThreshold201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function addSubscriptionThreshold($subscription_id, $add_subscription_threshold_request, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
+    public function addSubscriptionThreshold($subscription_id, $add_subscription_threshold_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
     {
-        list($response) = $this->addSubscriptionThresholdWithHttpInfo($subscription_id, $add_subscription_threshold_request, $contentType);
+        list($response) = $this->addSubscriptionThresholdWithHttpInfo($subscription_id, $add_subscription_threshold_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -996,15 +1026,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionThresholdRequest $add_subscription_threshold_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\AddSubscriptionThreshold201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function addSubscriptionThresholdWithHttpInfo($subscription_id, $add_subscription_threshold_request, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
+    public function addSubscriptionThresholdWithHttpInfo($subscription_id, $add_subscription_threshold_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
     {
-        $request = $this->addSubscriptionThresholdRequest($subscription_id, $add_subscription_threshold_request, $contentType);
+        $request = $this->addSubscriptionThresholdRequest($subscription_id, $add_subscription_threshold_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1180,14 +1211,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionThresholdRequest $add_subscription_threshold_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function addSubscriptionThresholdAsync($subscription_id, $add_subscription_threshold_request, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
+    public function addSubscriptionThresholdAsync($subscription_id, $add_subscription_threshold_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
     {
-        return $this->addSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $add_subscription_threshold_request, $contentType)
+        return $this->addSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $add_subscription_threshold_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1202,15 +1234,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionThresholdRequest $add_subscription_threshold_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function addSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $add_subscription_threshold_request, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
+    public function addSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $add_subscription_threshold_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
     {
         $returnType = '\Selectwin\Model\AddSubscriptionThreshold201Response';
-        $request = $this->addSubscriptionThresholdRequest($subscription_id, $add_subscription_threshold_request, $contentType);
+        $request = $this->addSubscriptionThresholdRequest($subscription_id, $add_subscription_threshold_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1253,12 +1286,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\AddSubscriptionThresholdRequest $add_subscription_threshold_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['addSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function addSubscriptionThresholdRequest($subscription_id, $add_subscription_threshold_request, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
+    public function addSubscriptionThresholdRequest($subscription_id, $add_subscription_threshold_request, $x_selectwin_account = null, string $contentType = self::contentTypes['addSubscriptionThreshold'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -1278,6 +1312,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.addSubscriptionThreshold, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/thresholds';
         $formParams = [];
@@ -1287,6 +1325,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -1374,15 +1416,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CancelSubscriptionRequest $cancel_subscription_request cancel_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function cancelSubscription($subscription_id, $cancel_subscription_request, string $contentType = self::contentTypes['cancelSubscription'][0])
+    public function cancelSubscription($subscription_id, $cancel_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelSubscription'][0])
     {
-        list($response) = $this->cancelSubscriptionWithHttpInfo($subscription_id, $cancel_subscription_request, $contentType);
+        list($response) = $this->cancelSubscriptionWithHttpInfo($subscription_id, $cancel_subscription_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1393,15 +1436,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CancelSubscriptionRequest $cancel_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function cancelSubscriptionWithHttpInfo($subscription_id, $cancel_subscription_request, string $contentType = self::contentTypes['cancelSubscription'][0])
+    public function cancelSubscriptionWithHttpInfo($subscription_id, $cancel_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelSubscription'][0])
     {
-        $request = $this->cancelSubscriptionRequest($subscription_id, $cancel_subscription_request, $contentType);
+        $request = $this->cancelSubscriptionRequest($subscription_id, $cancel_subscription_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1549,14 +1593,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CancelSubscriptionRequest $cancel_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function cancelSubscriptionAsync($subscription_id, $cancel_subscription_request, string $contentType = self::contentTypes['cancelSubscription'][0])
+    public function cancelSubscriptionAsync($subscription_id, $cancel_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelSubscription'][0])
     {
-        return $this->cancelSubscriptionAsyncWithHttpInfo($subscription_id, $cancel_subscription_request, $contentType)
+        return $this->cancelSubscriptionAsyncWithHttpInfo($subscription_id, $cancel_subscription_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1571,15 +1616,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CancelSubscriptionRequest $cancel_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function cancelSubscriptionAsyncWithHttpInfo($subscription_id, $cancel_subscription_request, string $contentType = self::contentTypes['cancelSubscription'][0])
+    public function cancelSubscriptionAsyncWithHttpInfo($subscription_id, $cancel_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelSubscription'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptions200ResponseDataInner';
-        $request = $this->cancelSubscriptionRequest($subscription_id, $cancel_subscription_request, $contentType);
+        $request = $this->cancelSubscriptionRequest($subscription_id, $cancel_subscription_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1622,12 +1668,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  \Selectwin\Model\CancelSubscriptionRequest $cancel_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['cancelSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function cancelSubscriptionRequest($subscription_id, $cancel_subscription_request, string $contentType = self::contentTypes['cancelSubscription'][0])
+    public function cancelSubscriptionRequest($subscription_id, $cancel_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['cancelSubscription'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -1647,6 +1694,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.cancelSubscription, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/cancel';
         $formParams = [];
@@ -1656,6 +1707,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -1742,15 +1797,16 @@ class SubscriptionsApi
      * Create a subscription
      *
      * @param  \Selectwin\Model\CreateSubscriptionRequest $create_subscription_request create_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createSubscription($create_subscription_request, string $contentType = self::contentTypes['createSubscription'][0])
+    public function createSubscription($create_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createSubscription'][0])
     {
-        list($response) = $this->createSubscriptionWithHttpInfo($create_subscription_request, $contentType);
+        list($response) = $this->createSubscriptionWithHttpInfo($create_subscription_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1760,15 +1816,16 @@ class SubscriptionsApi
      * Create a subscription
      *
      * @param  \Selectwin\Model\CreateSubscriptionRequest $create_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createSubscriptionWithHttpInfo($create_subscription_request, string $contentType = self::contentTypes['createSubscription'][0])
+    public function createSubscriptionWithHttpInfo($create_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createSubscription'][0])
     {
-        $request = $this->createSubscriptionRequest($create_subscription_request, $contentType);
+        $request = $this->createSubscriptionRequest($create_subscription_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1943,14 +2000,15 @@ class SubscriptionsApi
      * Create a subscription
      *
      * @param  \Selectwin\Model\CreateSubscriptionRequest $create_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createSubscriptionAsync($create_subscription_request, string $contentType = self::contentTypes['createSubscription'][0])
+    public function createSubscriptionAsync($create_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createSubscription'][0])
     {
-        return $this->createSubscriptionAsyncWithHttpInfo($create_subscription_request, $contentType)
+        return $this->createSubscriptionAsyncWithHttpInfo($create_subscription_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1964,15 +2022,16 @@ class SubscriptionsApi
      * Create a subscription
      *
      * @param  \Selectwin\Model\CreateSubscriptionRequest $create_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createSubscriptionAsyncWithHttpInfo($create_subscription_request, string $contentType = self::contentTypes['createSubscription'][0])
+    public function createSubscriptionAsyncWithHttpInfo($create_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createSubscription'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptions200ResponseDataInner';
-        $request = $this->createSubscriptionRequest($create_subscription_request, $contentType);
+        $request = $this->createSubscriptionRequest($create_subscription_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2014,12 +2073,13 @@ class SubscriptionsApi
      * Create request for operation 'createSubscription'
      *
      * @param  \Selectwin\Model\CreateSubscriptionRequest $create_subscription_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createSubscriptionRequest($create_subscription_request, string $contentType = self::contentTypes['createSubscription'][0])
+    public function createSubscriptionRequest($create_subscription_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createSubscription'][0])
     {
 
         // verify the required parameter 'create_subscription_request' is set
@@ -2029,6 +2089,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.createSubscription, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions';
         $formParams = [];
@@ -2038,6 +2102,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -2116,15 +2184,16 @@ class SubscriptionsApi
      * Retrieve a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getSubscription($subscription_id, string $contentType = self::contentTypes['getSubscription'][0])
+    public function getSubscription($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscription'][0])
     {
-        list($response) = $this->getSubscriptionWithHttpInfo($subscription_id, $contentType);
+        list($response) = $this->getSubscriptionWithHttpInfo($subscription_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2134,15 +2203,16 @@ class SubscriptionsApi
      * Retrieve a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getSubscriptionWithHttpInfo($subscription_id, string $contentType = self::contentTypes['getSubscription'][0])
+    public function getSubscriptionWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscription'][0])
     {
-        $request = $this->getSubscriptionRequest($subscription_id, $contentType);
+        $request = $this->getSubscriptionRequest($subscription_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2275,14 +2345,15 @@ class SubscriptionsApi
      * Retrieve a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionAsync($subscription_id, string $contentType = self::contentTypes['getSubscription'][0])
+    public function getSubscriptionAsync($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscription'][0])
     {
-        return $this->getSubscriptionAsyncWithHttpInfo($subscription_id, $contentType)
+        return $this->getSubscriptionAsyncWithHttpInfo($subscription_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2296,15 +2367,16 @@ class SubscriptionsApi
      * Retrieve a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionAsyncWithHttpInfo($subscription_id, string $contentType = self::contentTypes['getSubscription'][0])
+    public function getSubscriptionAsyncWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscription'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptions200ResponseDataInner';
-        $request = $this->getSubscriptionRequest($subscription_id, $contentType);
+        $request = $this->getSubscriptionRequest($subscription_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2346,12 +2418,13 @@ class SubscriptionsApi
      * Create request for operation 'getSubscription'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getSubscriptionRequest($subscription_id, string $contentType = self::contentTypes['getSubscription'][0])
+    public function getSubscriptionRequest($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscription'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -2364,6 +2437,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"subscription_id\" when calling SubscriptionsApi.getSubscription, must conform to the pattern /^(subs|sub)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.getSubscription, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}';
         $formParams = [];
@@ -2373,6 +2450,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -2453,15 +2534,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListSubscriptionCycles200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\RenewSubscriptionCycle201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getSubscriptionCycle($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
+    public function getSubscriptionCycle($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
     {
-        list($response) = $this->getSubscriptionCycleWithHttpInfo($subscription_id, $cycle_id, $contentType);
+        list($response) = $this->getSubscriptionCycleWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2472,15 +2554,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListSubscriptionCycles200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\RenewSubscriptionCycle201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getSubscriptionCycleWithHttpInfo($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
+    public function getSubscriptionCycleWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
     {
-        $request = $this->getSubscriptionCycleRequest($subscription_id, $cycle_id, $contentType);
+        $request = $this->getSubscriptionCycleRequest($subscription_id, $cycle_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2508,7 +2591,7 @@ class SubscriptionsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner',
+                        '\Selectwin\Model\RenewSubscriptionCycle201Response',
                         $request,
                         $response,
                     );
@@ -2554,7 +2637,7 @@ class SubscriptionsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner',
+                '\Selectwin\Model\RenewSubscriptionCycle201Response',
                 $request,
                 $response,
             );
@@ -2563,7 +2646,7 @@ class SubscriptionsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner',
+                        '\Selectwin\Model\RenewSubscriptionCycle201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -2614,14 +2697,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionCycleAsync($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
+    public function getSubscriptionCycleAsync($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
     {
-        return $this->getSubscriptionCycleAsyncWithHttpInfo($subscription_id, $cycle_id, $contentType)
+        return $this->getSubscriptionCycleAsyncWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2636,15 +2720,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionCycleAsyncWithHttpInfo($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
+    public function getSubscriptionCycleAsyncWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
     {
-        $returnType = '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner';
-        $request = $this->getSubscriptionCycleRequest($subscription_id, $cycle_id, $contentType);
+        $returnType = '\Selectwin\Model\RenewSubscriptionCycle201Response';
+        $request = $this->getSubscriptionCycleRequest($subscription_id, $cycle_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2687,12 +2772,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getSubscriptionCycleRequest($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
+    public function getSubscriptionCycleRequest($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycle'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -2715,6 +2801,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"cycle_id\" when calling SubscriptionsApi.getSubscriptionCycle, must conform to the pattern /^(scy|cycle)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.getSubscriptionCycle, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/cycles/{cycleId}';
         $formParams = [];
@@ -2724,6 +2814,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -2812,15 +2906,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycleUsage'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetSubscriptionCycleUsage200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getSubscriptionCycleUsage($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
+    public function getSubscriptionCycleUsage($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
     {
-        list($response) = $this->getSubscriptionCycleUsageWithHttpInfo($subscription_id, $cycle_id, $contentType);
+        list($response) = $this->getSubscriptionCycleUsageWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2831,15 +2926,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycleUsage'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetSubscriptionCycleUsage200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getSubscriptionCycleUsageWithHttpInfo($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
+    public function getSubscriptionCycleUsageWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
     {
-        $request = $this->getSubscriptionCycleUsageRequest($subscription_id, $cycle_id, $contentType);
+        $request = $this->getSubscriptionCycleUsageRequest($subscription_id, $cycle_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2973,14 +3069,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycleUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionCycleUsageAsync($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
+    public function getSubscriptionCycleUsageAsync($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
     {
-        return $this->getSubscriptionCycleUsageAsyncWithHttpInfo($subscription_id, $cycle_id, $contentType)
+        return $this->getSubscriptionCycleUsageAsyncWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2995,15 +3092,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycleUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionCycleUsageAsyncWithHttpInfo($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
+    public function getSubscriptionCycleUsageAsyncWithHttpInfo($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
     {
         $returnType = '\Selectwin\Model\GetSubscriptionCycleUsage200Response';
-        $request = $this->getSubscriptionCycleUsageRequest($subscription_id, $cycle_id, $contentType);
+        $request = $this->getSubscriptionCycleUsageRequest($subscription_id, $cycle_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3046,12 +3144,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $cycle_id Public identifier (scy_/cycle_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionCycleUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getSubscriptionCycleUsageRequest($subscription_id, $cycle_id, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
+    public function getSubscriptionCycleUsageRequest($subscription_id, $cycle_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionCycleUsage'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -3074,6 +3173,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"cycle_id\" when calling SubscriptionsApi.getSubscriptionCycleUsage, must conform to the pattern /^(scy|cycle)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.getSubscriptionCycleUsage, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/cycles/{cycleId}/usage';
         $formParams = [];
@@ -3083,6 +3186,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -3171,15 +3278,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getSubscriptionItem($subscription_id, $item_id, string $contentType = self::contentTypes['getSubscriptionItem'][0])
+    public function getSubscriptionItem($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionItem'][0])
     {
-        list($response) = $this->getSubscriptionItemWithHttpInfo($subscription_id, $item_id, $contentType);
+        list($response) = $this->getSubscriptionItemWithHttpInfo($subscription_id, $item_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3190,15 +3298,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getSubscriptionItemWithHttpInfo($subscription_id, $item_id, string $contentType = self::contentTypes['getSubscriptionItem'][0])
+    public function getSubscriptionItemWithHttpInfo($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionItem'][0])
     {
-        $request = $this->getSubscriptionItemRequest($subscription_id, $item_id, $contentType);
+        $request = $this->getSubscriptionItemRequest($subscription_id, $item_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3332,14 +3441,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionItemAsync($subscription_id, $item_id, string $contentType = self::contentTypes['getSubscriptionItem'][0])
+    public function getSubscriptionItemAsync($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionItem'][0])
     {
-        return $this->getSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $contentType)
+        return $this->getSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3354,15 +3464,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, string $contentType = self::contentTypes['getSubscriptionItem'][0])
+    public function getSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionItem'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionItems200ResponseDataInner';
-        $request = $this->getSubscriptionItemRequest($subscription_id, $item_id, $contentType);
+        $request = $this->getSubscriptionItemRequest($subscription_id, $item_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3405,12 +3516,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getSubscriptionItemRequest($subscription_id, $item_id, string $contentType = self::contentTypes['getSubscriptionItem'][0])
+    public function getSubscriptionItemRequest($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionItem'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -3433,6 +3545,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"item_id\" when calling SubscriptionsApi.getSubscriptionItem, must conform to the pattern /^(sit|item)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.getSubscriptionItem, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/items/{itemId}';
         $formParams = [];
@@ -3442,6 +3558,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -3530,15 +3650,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionSplits200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getSubscriptionSplit($subscription_id, $split_id, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
+    public function getSubscriptionSplit($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
     {
-        list($response) = $this->getSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $contentType);
+        list($response) = $this->getSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3549,15 +3670,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionSplits200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getSubscriptionSplitWithHttpInfo($subscription_id, $split_id, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
+    public function getSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
     {
-        $request = $this->getSubscriptionSplitRequest($subscription_id, $split_id, $contentType);
+        $request = $this->getSubscriptionSplitRequest($subscription_id, $split_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3691,14 +3813,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionSplitAsync($subscription_id, $split_id, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
+    public function getSubscriptionSplitAsync($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
     {
-        return $this->getSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $contentType)
+        return $this->getSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3713,15 +3836,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
+    public function getSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionSplits200ResponseDataInner';
-        $request = $this->getSubscriptionSplitRequest($subscription_id, $split_id, $contentType);
+        $request = $this->getSubscriptionSplitRequest($subscription_id, $split_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3764,12 +3888,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getSubscriptionSplitRequest($subscription_id, $split_id, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
+    public function getSubscriptionSplitRequest($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getSubscriptionSplit'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -3792,6 +3917,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"split_id\" when calling SubscriptionsApi.getSubscriptionSplit, must conform to the pattern /^(ssp|split)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.getSubscriptionSplit, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/splits/{splitId}';
         $formParams = [];
@@ -3801,6 +3930,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -3888,24 +4021,25 @@ class SubscriptionsApi
      * List a subscription&#39;s billing cycles
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $status status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only cycles with this status. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionCycles'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionCycles200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listSubscriptionCycles($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
+    public function listSubscriptionCycles($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
     {
-        list($response) = $this->listSubscriptionCyclesWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType);
+        list($response) = $this->listSubscriptionCyclesWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3915,24 +4049,25 @@ class SubscriptionsApi
      * List a subscription&#39;s billing cycles
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only cycles with this status. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionCycles'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionCycles200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listSubscriptionCyclesWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
+    public function listSubscriptionCyclesWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
     {
-        $request = $this->listSubscriptionCyclesRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType);
+        $request = $this->listSubscriptionCyclesRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -4065,23 +4200,24 @@ class SubscriptionsApi
      * List a subscription&#39;s billing cycles
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only cycles with this status. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionCycles'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionCyclesAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
+    public function listSubscriptionCyclesAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
     {
-        return $this->listSubscriptionCyclesAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType)
+        return $this->listSubscriptionCyclesAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -4095,24 +4231,25 @@ class SubscriptionsApi
      * List a subscription&#39;s billing cycles
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only cycles with this status. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionCycles'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionCyclesAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
+    public function listSubscriptionCyclesAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionCycles200Response';
-        $request = $this->listSubscriptionCyclesRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $contentType);
+        $request = $this->listSubscriptionCyclesRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -4154,21 +4291,22 @@ class SubscriptionsApi
      * Create request for operation 'listSubscriptionCycles'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only cycles with this status. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionCycles'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listSubscriptionCyclesRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
+    public function listSubscriptionCyclesRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionCycles'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -4194,11 +4332,27 @@ class SubscriptionsApi
         
 
 
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling SubscriptionsApi.listSubscriptionCycles, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling SubscriptionsApi.listSubscriptionCycles, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling SubscriptionsApi.listSubscriptionCycles, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling SubscriptionsApi.listSubscriptionCycles, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
 
-
-
-
-
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.listSubscriptionCycles, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/cycles';
         $formParams = [];
@@ -4289,6 +4443,10 @@ class SubscriptionsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -4368,18 +4526,19 @@ class SubscriptionsApi
      * List a subscription&#39;s line items
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionItems'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionItems200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listSubscriptionItems($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
+    public function listSubscriptionItems($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
     {
-        list($response) = $this->listSubscriptionItemsWithHttpInfo($subscription_id, $limit, $offset, $sort, $contentType);
+        list($response) = $this->listSubscriptionItemsWithHttpInfo($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -4389,18 +4548,19 @@ class SubscriptionsApi
      * List a subscription&#39;s line items
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionItems'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionItems200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listSubscriptionItemsWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
+    public function listSubscriptionItemsWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
     {
-        $request = $this->listSubscriptionItemsRequest($subscription_id, $limit, $offset, $sort, $contentType);
+        $request = $this->listSubscriptionItemsRequest($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -4533,17 +4693,18 @@ class SubscriptionsApi
      * List a subscription&#39;s line items
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionItems'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionItemsAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
+    public function listSubscriptionItemsAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
     {
-        return $this->listSubscriptionItemsAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $contentType)
+        return $this->listSubscriptionItemsAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -4557,18 +4718,19 @@ class SubscriptionsApi
      * List a subscription&#39;s line items
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionItems'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionItemsAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
+    public function listSubscriptionItemsAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionItems200Response';
-        $request = $this->listSubscriptionItemsRequest($subscription_id, $limit, $offset, $sort, $contentType);
+        $request = $this->listSubscriptionItemsRequest($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -4610,15 +4772,16 @@ class SubscriptionsApi
      * Create request for operation 'listSubscriptionItems'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionItems'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listSubscriptionItemsRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
+    public function listSubscriptionItemsRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionItems'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -4643,6 +4806,10 @@ class SubscriptionsApi
         }
         
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.listSubscriptionItems, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/items';
         $formParams = [];
@@ -4679,6 +4846,10 @@ class SubscriptionsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -4758,18 +4929,19 @@ class SubscriptionsApi
      * List a subscription&#39;s revenue splits
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionSplits'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionSplits200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listSubscriptionSplits($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
+    public function listSubscriptionSplits($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
     {
-        list($response) = $this->listSubscriptionSplitsWithHttpInfo($subscription_id, $limit, $offset, $sort, $contentType);
+        list($response) = $this->listSubscriptionSplitsWithHttpInfo($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -4779,18 +4951,19 @@ class SubscriptionsApi
      * List a subscription&#39;s revenue splits
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionSplits'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionSplits200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listSubscriptionSplitsWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
+    public function listSubscriptionSplitsWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
     {
-        $request = $this->listSubscriptionSplitsRequest($subscription_id, $limit, $offset, $sort, $contentType);
+        $request = $this->listSubscriptionSplitsRequest($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -4923,17 +5096,18 @@ class SubscriptionsApi
      * List a subscription&#39;s revenue splits
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionSplits'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionSplitsAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
+    public function listSubscriptionSplitsAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
     {
-        return $this->listSubscriptionSplitsAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $contentType)
+        return $this->listSubscriptionSplitsAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -4947,18 +5121,19 @@ class SubscriptionsApi
      * List a subscription&#39;s revenue splits
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionSplits'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionSplitsAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
+    public function listSubscriptionSplitsAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionSplits200Response';
-        $request = $this->listSubscriptionSplitsRequest($subscription_id, $limit, $offset, $sort, $contentType);
+        $request = $this->listSubscriptionSplitsRequest($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -5000,15 +5175,16 @@ class SubscriptionsApi
      * Create request for operation 'listSubscriptionSplits'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionSplits'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listSubscriptionSplitsRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
+    public function listSubscriptionSplitsRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionSplits'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -5033,6 +5209,10 @@ class SubscriptionsApi
         }
         
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.listSubscriptionSplits, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/splits';
         $formParams = [];
@@ -5069,6 +5249,10 @@ class SubscriptionsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -5148,18 +5332,19 @@ class SubscriptionsApi
      * List billing thresholds
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionThresholds'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionThresholds200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listSubscriptionThresholds($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
+    public function listSubscriptionThresholds($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
     {
-        list($response) = $this->listSubscriptionThresholdsWithHttpInfo($subscription_id, $limit, $offset, $sort, $contentType);
+        list($response) = $this->listSubscriptionThresholdsWithHttpInfo($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -5169,18 +5354,19 @@ class SubscriptionsApi
      * List billing thresholds
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionThresholds'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionThresholds200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listSubscriptionThresholdsWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
+    public function listSubscriptionThresholdsWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
     {
-        $request = $this->listSubscriptionThresholdsRequest($subscription_id, $limit, $offset, $sort, $contentType);
+        $request = $this->listSubscriptionThresholdsRequest($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -5313,17 +5499,18 @@ class SubscriptionsApi
      * List billing thresholds
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionThresholds'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionThresholdsAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
+    public function listSubscriptionThresholdsAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
     {
-        return $this->listSubscriptionThresholdsAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $contentType)
+        return $this->listSubscriptionThresholdsAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -5337,18 +5524,19 @@ class SubscriptionsApi
      * List billing thresholds
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionThresholds'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionThresholdsAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
+    public function listSubscriptionThresholdsAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionThresholds200Response';
-        $request = $this->listSubscriptionThresholdsRequest($subscription_id, $limit, $offset, $sort, $contentType);
+        $request = $this->listSubscriptionThresholdsRequest($subscription_id, $limit, $offset, $sort, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -5390,15 +5578,16 @@ class SubscriptionsApi
      * Create request for operation 'listSubscriptionThresholds'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionThresholds'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listSubscriptionThresholdsRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
+    public function listSubscriptionThresholdsRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionThresholds'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -5423,6 +5612,10 @@ class SubscriptionsApi
         }
         
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.listSubscriptionThresholds, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/thresholds';
         $formParams = [];
@@ -5459,6 +5652,10 @@ class SubscriptionsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -5538,23 +5735,24 @@ class SubscriptionsApi
      * List metered usage records
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  string|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
+     * @param  string|null $daterange Usage recorded on this calendar day. (optional)
+     * @param  \DateTime|null $daterangegt Usage recorded after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Usage recorded at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Usage recorded before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Usage recorded at or before this instant (inclusive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionUsage200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listSubscriptionUsage($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
+    public function listSubscriptionUsage($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
     {
-        list($response) = $this->listSubscriptionUsageWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $contentType);
+        list($response) = $this->listSubscriptionUsageWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -5564,23 +5762,24 @@ class SubscriptionsApi
      * List metered usage records
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  string|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
+     * @param  string|null $daterange Usage recorded on this calendar day. (optional)
+     * @param  \DateTime|null $daterangegt Usage recorded after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Usage recorded at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Usage recorded before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Usage recorded at or before this instant (inclusive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionUsage200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listSubscriptionUsageWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
+    public function listSubscriptionUsageWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
     {
-        $request = $this->listSubscriptionUsageRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $contentType);
+        $request = $this->listSubscriptionUsageRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -5713,22 +5912,23 @@ class SubscriptionsApi
      * List metered usage records
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  string|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
+     * @param  string|null $daterange Usage recorded on this calendar day. (optional)
+     * @param  \DateTime|null $daterangegt Usage recorded after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Usage recorded at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Usage recorded before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Usage recorded at or before this instant (inclusive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionUsageAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
+    public function listSubscriptionUsageAsync($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
     {
-        return $this->listSubscriptionUsageAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $contentType)
+        return $this->listSubscriptionUsageAsyncWithHttpInfo($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -5742,23 +5942,24 @@ class SubscriptionsApi
      * List metered usage records
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  string|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
+     * @param  string|null $daterange Usage recorded on this calendar day. (optional)
+     * @param  \DateTime|null $daterangegt Usage recorded after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Usage recorded at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Usage recorded before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Usage recorded at or before this instant (inclusive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionUsageAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
+    public function listSubscriptionUsageAsyncWithHttpInfo($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionUsage200Response';
-        $request = $this->listSubscriptionUsageRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $contentType);
+        $request = $this->listSubscriptionUsageRequest($subscription_id, $limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -5800,20 +6001,21 @@ class SubscriptionsApi
      * Create request for operation 'listSubscriptionUsage'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  string|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
+     * @param  string|null $daterange Usage recorded on this calendar day. (optional)
+     * @param  \DateTime|null $daterangegt Usage recorded after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Usage recorded at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Usage recorded before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Usage recorded at or before this instant (inclusive). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listSubscriptionUsageRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
+    public function listSubscriptionUsageRequest($subscription_id, $limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptionUsage'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -5842,10 +6044,26 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"daterange\" when calling SubscriptionsApi.listSubscriptionUsage, must conform to the pattern /^\\d{4}-\\d{2}-\\d{2}$/.");
         }
         
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling SubscriptionsApi.listSubscriptionUsage, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling SubscriptionsApi.listSubscriptionUsage, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling SubscriptionsApi.listSubscriptionUsage, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling SubscriptionsApi.listSubscriptionUsage, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.listSubscriptionUsage, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/usage';
         $formParams = [];
@@ -5927,6 +6145,10 @@ class SubscriptionsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -6005,27 +6227,30 @@ class SubscriptionsApi
      *
      * List subscriptions
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $status status (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $externalreference externalreference (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only subscriptions with this status. (optional)
+     * @param  string|null $method Only subscriptions charged by this method. (optional)
+     * @param  string|null $customer_id Only the subscriptions of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $externalreference Only the subscriptions with this external reference of yours. (optional)
+     * @param  string|null $customerdocument Only the subscriptions of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptions'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listSubscriptions($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $customer_id = null, $customerid = null, $externalreference = null, string $contentType = self::contentTypes['listSubscriptions'][0])
+    public function listSubscriptions($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $externalreference = null, $customerdocument = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptions'][0])
     {
-        list($response) = $this->listSubscriptionsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $customer_id, $customerid, $externalreference, $contentType);
+        list($response) = $this->listSubscriptionsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $externalreference, $customerdocument, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -6034,27 +6259,30 @@ class SubscriptionsApi
      *
      * List subscriptions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $externalreference (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only subscriptions with this status. (optional)
+     * @param  string|null $method Only subscriptions charged by this method. (optional)
+     * @param  string|null $customer_id Only the subscriptions of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $externalreference Only the subscriptions with this external reference of yours. (optional)
+     * @param  string|null $customerdocument Only the subscriptions of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptions'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptions200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listSubscriptionsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $customer_id = null, $customerid = null, $externalreference = null, string $contentType = self::contentTypes['listSubscriptions'][0])
+    public function listSubscriptionsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $externalreference = null, $customerdocument = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptions'][0])
     {
-        $request = $this->listSubscriptionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $customer_id, $customerid, $externalreference, $contentType);
+        $request = $this->listSubscriptionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $externalreference, $customerdocument, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -6186,26 +6414,29 @@ class SubscriptionsApi
      *
      * List subscriptions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $externalreference (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only subscriptions with this status. (optional)
+     * @param  string|null $method Only subscriptions charged by this method. (optional)
+     * @param  string|null $customer_id Only the subscriptions of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $externalreference Only the subscriptions with this external reference of yours. (optional)
+     * @param  string|null $customerdocument Only the subscriptions of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $customer_id = null, $customerid = null, $externalreference = null, string $contentType = self::contentTypes['listSubscriptions'][0])
+    public function listSubscriptionsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $externalreference = null, $customerdocument = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptions'][0])
     {
-        return $this->listSubscriptionsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $customer_id, $customerid, $externalreference, $contentType)
+        return $this->listSubscriptionsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $externalreference, $customerdocument, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -6218,27 +6449,30 @@ class SubscriptionsApi
      *
      * List subscriptions
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $externalreference (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only subscriptions with this status. (optional)
+     * @param  string|null $method Only subscriptions charged by this method. (optional)
+     * @param  string|null $customer_id Only the subscriptions of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $externalreference Only the subscriptions with this external reference of yours. (optional)
+     * @param  string|null $customerdocument Only the subscriptions of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listSubscriptionsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $customer_id = null, $customerid = null, $externalreference = null, string $contentType = self::contentTypes['listSubscriptions'][0])
+    public function listSubscriptionsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $externalreference = null, $customerdocument = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptions'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptions200Response';
-        $request = $this->listSubscriptionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $customer_id, $customerid, $externalreference, $contentType);
+        $request = $this->listSubscriptionsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $method, $customer_id, $customerid, $externalreference, $customerdocument, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -6279,24 +6513,27 @@ class SubscriptionsApi
     /**
      * Create request for operation 'listSubscriptions'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $customer_id Public identifier (cus_…) (optional)
-     * @param  string|null $customerid Public identifier (cus_…) (optional)
-     * @param  string|null $externalreference (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only subscriptions with this status. (optional)
+     * @param  string|null $method Only subscriptions charged by this method. (optional)
+     * @param  string|null $customer_id Only the subscriptions of this customer. (optional)
+     * @param  string|null $customerid Alias of &#x60;customerId&#x60;. (optional)
+     * @param  string|null $externalreference Only the subscriptions with this external reference of yours. (optional)
+     * @param  string|null $customerdocument Only the subscriptions of the buyer with this document (CPF/CNPJ digits). (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listSubscriptions'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listSubscriptionsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $customer_id = null, $customerid = null, $externalreference = null, string $contentType = self::contentTypes['listSubscriptions'][0])
+    public function listSubscriptionsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $method = null, $customer_id = null, $customerid = null, $externalreference = null, $customerdocument = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listSubscriptions'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -6312,9 +6549,22 @@ class SubscriptionsApi
         
 
 
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling SubscriptionsApi.listSubscriptions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling SubscriptionsApi.listSubscriptions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling SubscriptionsApi.listSubscriptions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling SubscriptionsApi.listSubscriptions, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
 
 
         if ($customer_id !== null && !preg_match("/^(cus)_.+$/", $customer_id)) {
@@ -6330,6 +6580,20 @@ class SubscriptionsApi
         }
         if ($externalreference !== null && strlen($externalreference) < 1) {
             throw new \InvalidArgumentException('invalid length for "$externalreference" when calling SubscriptionsApi.listSubscriptions, must be bigger than or equal to 1.');
+        }
+        
+        if ($customerdocument !== null && strlen($customerdocument) > 20) {
+            throw new \InvalidArgumentException('invalid length for "$customerdocument" when calling SubscriptionsApi.listSubscriptions, must be smaller than or equal to 20.');
+        }
+        if ($customerdocument !== null && strlen($customerdocument) < 11) {
+            throw new \InvalidArgumentException('invalid length for "$customerdocument" when calling SubscriptionsApi.listSubscriptions, must be bigger than or equal to 11.');
+        }
+        if ($customerdocument !== null && !preg_match("/^\\d+$/", $customerdocument)) {
+            throw new \InvalidArgumentException("invalid value for \"customerdocument\" when calling SubscriptionsApi.listSubscriptions, must conform to the pattern /^\\d+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.listSubscriptions, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
         }
         
 
@@ -6423,6 +6687,15 @@ class SubscriptionsApi
         ) ?? []);
         // query params
         $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $method,
+            'method', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
             $customer_id,
             'customerId', // param base name
             'string', // openApiType
@@ -6448,7 +6721,20 @@ class SubscriptionsApi
             true, // explode
             false // required
         ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $customerdocument,
+            'customerdocument', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -6520,15 +6806,16 @@ class SubscriptionsApi
      * Pause a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['pauseSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function pauseSubscription($subscription_id, string $contentType = self::contentTypes['pauseSubscription'][0])
+    public function pauseSubscription($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['pauseSubscription'][0])
     {
-        list($response) = $this->pauseSubscriptionWithHttpInfo($subscription_id, $contentType);
+        list($response) = $this->pauseSubscriptionWithHttpInfo($subscription_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -6538,15 +6825,16 @@ class SubscriptionsApi
      * Pause a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['pauseSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function pauseSubscriptionWithHttpInfo($subscription_id, string $contentType = self::contentTypes['pauseSubscription'][0])
+    public function pauseSubscriptionWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['pauseSubscription'][0])
     {
-        $request = $this->pauseSubscriptionRequest($subscription_id, $contentType);
+        $request = $this->pauseSubscriptionRequest($subscription_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -6693,14 +6981,15 @@ class SubscriptionsApi
      * Pause a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['pauseSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function pauseSubscriptionAsync($subscription_id, string $contentType = self::contentTypes['pauseSubscription'][0])
+    public function pauseSubscriptionAsync($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['pauseSubscription'][0])
     {
-        return $this->pauseSubscriptionAsyncWithHttpInfo($subscription_id, $contentType)
+        return $this->pauseSubscriptionAsyncWithHttpInfo($subscription_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -6714,15 +7003,16 @@ class SubscriptionsApi
      * Pause a subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['pauseSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function pauseSubscriptionAsyncWithHttpInfo($subscription_id, string $contentType = self::contentTypes['pauseSubscription'][0])
+    public function pauseSubscriptionAsyncWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['pauseSubscription'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptions200ResponseDataInner';
-        $request = $this->pauseSubscriptionRequest($subscription_id, $contentType);
+        $request = $this->pauseSubscriptionRequest($subscription_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -6764,12 +7054,13 @@ class SubscriptionsApi
      * Create request for operation 'pauseSubscription'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['pauseSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function pauseSubscriptionRequest($subscription_id, string $contentType = self::contentTypes['pauseSubscription'][0])
+    public function pauseSubscriptionRequest($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['pauseSubscription'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -6782,6 +7073,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"subscription_id\" when calling SubscriptionsApi.pauseSubscription, must conform to the pattern /^(subs|sub)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.pauseSubscription, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/pause';
         $formParams = [];
@@ -6791,6 +7086,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -6872,15 +7171,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\RecordSubscriptionUsageRequest $record_subscription_usage_request record_subscription_usage_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['recordSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\RecordSubscriptionUsage200Response|\Selectwin\Model\RecordSubscriptionUsage200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function recordSubscriptionUsage($subscription_id, $item_id, $record_subscription_usage_request, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
+    public function recordSubscriptionUsage($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account = null, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
     {
-        list($response) = $this->recordSubscriptionUsageWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, $contentType);
+        list($response) = $this->recordSubscriptionUsageWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -6892,15 +7192,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\RecordSubscriptionUsageRequest $record_subscription_usage_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['recordSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\RecordSubscriptionUsage200Response|\Selectwin\Model\RecordSubscriptionUsage200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function recordSubscriptionUsageWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
+    public function recordSubscriptionUsageWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account = null, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
     {
-        $request = $this->recordSubscriptionUsageRequest($subscription_id, $item_id, $record_subscription_usage_request, $contentType);
+        $request = $this->recordSubscriptionUsageRequest($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -7077,14 +7378,15 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\RecordSubscriptionUsageRequest $record_subscription_usage_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['recordSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function recordSubscriptionUsageAsync($subscription_id, $item_id, $record_subscription_usage_request, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
+    public function recordSubscriptionUsageAsync($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account = null, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
     {
-        return $this->recordSubscriptionUsageAsyncWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, $contentType)
+        return $this->recordSubscriptionUsageAsyncWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -7100,15 +7402,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\RecordSubscriptionUsageRequest $record_subscription_usage_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['recordSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function recordSubscriptionUsageAsyncWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
+    public function recordSubscriptionUsageAsyncWithHttpInfo($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account = null, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
     {
         $returnType = '\Selectwin\Model\RecordSubscriptionUsage200Response';
-        $request = $this->recordSubscriptionUsageRequest($subscription_id, $item_id, $record_subscription_usage_request, $contentType);
+        $request = $this->recordSubscriptionUsageRequest($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -7152,12 +7455,13 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\RecordSubscriptionUsageRequest $record_subscription_usage_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['recordSubscriptionUsage'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function recordSubscriptionUsageRequest($subscription_id, $item_id, $record_subscription_usage_request, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
+    public function recordSubscriptionUsageRequest($subscription_id, $item_id, $record_subscription_usage_request, $x_selectwin_account = null, string $contentType = self::contentTypes['recordSubscriptionUsage'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -7187,6 +7491,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.recordSubscriptionUsage, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/items/{itemId}/usage';
         $formParams = [];
@@ -7196,6 +7504,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -7291,15 +7603,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function removeSubscriptionItem($subscription_id, $item_id, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
+    public function removeSubscriptionItem($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
     {
-        list($response) = $this->removeSubscriptionItemWithHttpInfo($subscription_id, $item_id, $contentType);
+        list($response) = $this->removeSubscriptionItemWithHttpInfo($subscription_id, $item_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -7310,15 +7623,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function removeSubscriptionItemWithHttpInfo($subscription_id, $item_id, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
+    public function removeSubscriptionItemWithHttpInfo($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
     {
-        $request = $this->removeSubscriptionItemRequest($subscription_id, $item_id, $contentType);
+        $request = $this->removeSubscriptionItemRequest($subscription_id, $item_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -7466,14 +7780,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function removeSubscriptionItemAsync($subscription_id, $item_id, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
+    public function removeSubscriptionItemAsync($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
     {
-        return $this->removeSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $contentType)
+        return $this->removeSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -7488,15 +7803,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function removeSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
+    public function removeSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
     {
         $returnType = '\Selectwin\Model\DeleteCustomer200Response';
-        $request = $this->removeSubscriptionItemRequest($subscription_id, $item_id, $contentType);
+        $request = $this->removeSubscriptionItemRequest($subscription_id, $item_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -7539,12 +7855,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function removeSubscriptionItemRequest($subscription_id, $item_id, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
+    public function removeSubscriptionItemRequest($subscription_id, $item_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionItem'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -7567,6 +7884,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"item_id\" when calling SubscriptionsApi.removeSubscriptionItem, must conform to the pattern /^(sit|item)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.removeSubscriptionItem, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/items/{itemId}';
         $formParams = [];
@@ -7576,6 +7897,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -7664,15 +7989,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\AddSubscriptionSplit201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function removeSubscriptionSplit($subscription_id, $split_id, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
+    public function removeSubscriptionSplit($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
     {
-        list($response) = $this->removeSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $contentType);
+        list($response) = $this->removeSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -7683,15 +8009,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\AddSubscriptionSplit201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function removeSubscriptionSplitWithHttpInfo($subscription_id, $split_id, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
+    public function removeSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
     {
-        $request = $this->removeSubscriptionSplitRequest($subscription_id, $split_id, $contentType);
+        $request = $this->removeSubscriptionSplitRequest($subscription_id, $split_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -7839,14 +8166,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function removeSubscriptionSplitAsync($subscription_id, $split_id, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
+    public function removeSubscriptionSplitAsync($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
     {
-        return $this->removeSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $contentType)
+        return $this->removeSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -7861,15 +8189,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function removeSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
+    public function removeSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
     {
         $returnType = '\Selectwin\Model\AddSubscriptionSplit201Response';
-        $request = $this->removeSubscriptionSplitRequest($subscription_id, $split_id, $contentType);
+        $request = $this->removeSubscriptionSplitRequest($subscription_id, $split_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -7912,12 +8241,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function removeSubscriptionSplitRequest($subscription_id, $split_id, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
+    public function removeSubscriptionSplitRequest($subscription_id, $split_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionSplit'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -7940,6 +8270,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"split_id\" when calling SubscriptionsApi.removeSubscriptionSplit, must conform to the pattern /^(ssp|split)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.removeSubscriptionSplit, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/splits/{splitId}';
         $formParams = [];
@@ -7949,6 +8283,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -8037,15 +8375,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $threshold_id Public identifier (sbt_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\RemoveSubscriptionThreshold200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function removeSubscriptionThreshold($subscription_id, $threshold_id, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
+    public function removeSubscriptionThreshold($subscription_id, $threshold_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
     {
-        list($response) = $this->removeSubscriptionThresholdWithHttpInfo($subscription_id, $threshold_id, $contentType);
+        list($response) = $this->removeSubscriptionThresholdWithHttpInfo($subscription_id, $threshold_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -8056,15 +8395,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $threshold_id Public identifier (sbt_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\RemoveSubscriptionThreshold200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function removeSubscriptionThresholdWithHttpInfo($subscription_id, $threshold_id, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
+    public function removeSubscriptionThresholdWithHttpInfo($subscription_id, $threshold_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
     {
-        $request = $this->removeSubscriptionThresholdRequest($subscription_id, $threshold_id, $contentType);
+        $request = $this->removeSubscriptionThresholdRequest($subscription_id, $threshold_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -8198,14 +8538,15 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $threshold_id Public identifier (sbt_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function removeSubscriptionThresholdAsync($subscription_id, $threshold_id, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
+    public function removeSubscriptionThresholdAsync($subscription_id, $threshold_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
     {
-        return $this->removeSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $threshold_id, $contentType)
+        return $this->removeSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $threshold_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -8220,15 +8561,16 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $threshold_id Public identifier (sbt_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function removeSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $threshold_id, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
+    public function removeSubscriptionThresholdAsyncWithHttpInfo($subscription_id, $threshold_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
     {
         $returnType = '\Selectwin\Model\RemoveSubscriptionThreshold200Response';
-        $request = $this->removeSubscriptionThresholdRequest($subscription_id, $threshold_id, $contentType);
+        $request = $this->removeSubscriptionThresholdRequest($subscription_id, $threshold_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -8271,12 +8613,13 @@ class SubscriptionsApi
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $threshold_id Public identifier (sbt_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['removeSubscriptionThreshold'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function removeSubscriptionThresholdRequest($subscription_id, $threshold_id, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
+    public function removeSubscriptionThresholdRequest($subscription_id, $threshold_id, $x_selectwin_account = null, string $contentType = self::contentTypes['removeSubscriptionThreshold'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -8299,6 +8642,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"threshold_id\" when calling SubscriptionsApi.removeSubscriptionThreshold, must conform to the pattern /^(sbt)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.removeSubscriptionThreshold, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/thresholds/{thresholdId}';
         $formParams = [];
@@ -8308,6 +8655,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -8395,15 +8746,16 @@ class SubscriptionsApi
      * Renew a subscription (schedule the next cycle)
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['renewSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListSubscriptionCycles200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\RenewSubscriptionCycle201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function renewSubscriptionCycle($subscription_id, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
+    public function renewSubscriptionCycle($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
     {
-        list($response) = $this->renewSubscriptionCycleWithHttpInfo($subscription_id, $contentType);
+        list($response) = $this->renewSubscriptionCycleWithHttpInfo($subscription_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -8413,15 +8765,16 @@ class SubscriptionsApi
      * Renew a subscription (schedule the next cycle)
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['renewSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListSubscriptionCycles200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\RenewSubscriptionCycle201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function renewSubscriptionCycleWithHttpInfo($subscription_id, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
+    public function renewSubscriptionCycleWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
     {
-        $request = $this->renewSubscriptionCycleRequest($subscription_id, $contentType);
+        $request = $this->renewSubscriptionCycleRequest($subscription_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -8449,7 +8802,7 @@ class SubscriptionsApi
             switch($statusCode) {
                 case 201:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner',
+                        '\Selectwin\Model\RenewSubscriptionCycle201Response',
                         $request,
                         $response,
                     );
@@ -8501,7 +8854,7 @@ class SubscriptionsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner',
+                '\Selectwin\Model\RenewSubscriptionCycle201Response',
                 $request,
                 $response,
             );
@@ -8510,7 +8863,7 @@ class SubscriptionsApi
                 case 201:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner',
+                        '\Selectwin\Model\RenewSubscriptionCycle201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -8568,14 +8921,15 @@ class SubscriptionsApi
      * Renew a subscription (schedule the next cycle)
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['renewSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function renewSubscriptionCycleAsync($subscription_id, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
+    public function renewSubscriptionCycleAsync($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
     {
-        return $this->renewSubscriptionCycleAsyncWithHttpInfo($subscription_id, $contentType)
+        return $this->renewSubscriptionCycleAsyncWithHttpInfo($subscription_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -8589,15 +8943,16 @@ class SubscriptionsApi
      * Renew a subscription (schedule the next cycle)
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['renewSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function renewSubscriptionCycleAsyncWithHttpInfo($subscription_id, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
+    public function renewSubscriptionCycleAsyncWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
     {
-        $returnType = '\Selectwin\Model\ListSubscriptionCycles200ResponseDataInner';
-        $request = $this->renewSubscriptionCycleRequest($subscription_id, $contentType);
+        $returnType = '\Selectwin\Model\RenewSubscriptionCycle201Response';
+        $request = $this->renewSubscriptionCycleRequest($subscription_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -8639,12 +8994,13 @@ class SubscriptionsApi
      * Create request for operation 'renewSubscriptionCycle'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['renewSubscriptionCycle'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function renewSubscriptionCycleRequest($subscription_id, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
+    public function renewSubscriptionCycleRequest($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['renewSubscriptionCycle'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -8657,6 +9013,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"subscription_id\" when calling SubscriptionsApi.renewSubscriptionCycle, must conform to the pattern /^(subs|sub)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.renewSubscriptionCycle, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/cycles';
         $formParams = [];
@@ -8666,6 +9026,373 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
+
+        // path params
+        if ($subscription_id !== null) {
+            $resourcePath = str_replace(
+                '{' . 'subscriptionId' . '}',
+                ObjectSerializer::toPathValue($subscription_id),
+                $resourcePath
+            );
+        }
+
+
+        $headers = $this->headerSelector->selectHeaders(
+            ['application/json', ],
+            $contentType,
+            $multipart
+        );
+
+        // for model (json/xml)
+        if (count($formParams) > 0) {
+            if ($multipart) {
+                $multipartContents = [];
+                foreach ($formParams as $formParamName => $formParamValue) {
+                    $formParamValueItems = is_array($formParamValue) ? $formParamValue : [$formParamValue];
+                    foreach ($formParamValueItems as $formParamValueItem) {
+                        $multipartContents[] = [
+                            'name' => $formParamName,
+                            'contents' => $formParamValueItem
+                        ];
+                    }
+                }
+                // for HTTP post (form)
+                $httpBody = new MultipartStream($multipartContents);
+
+            } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
+                # if Content-Type contains "application/json", json_encode the form parameters
+                $httpBody = \GuzzleHttp\Utils::jsonEncode($formParams);
+            } else {
+                // for HTTP post (form)
+                $httpBody = ObjectSerializer::buildQuery($formParams);
+            }
+        }
+
+        // this endpoint requires API key authentication
+        $apiKey = $this->config->getApiKeyWithPrefix('selectkey');
+        if ($apiKey !== null) {
+            $headers['selectkey'] = $apiKey;
+        }
+        // this endpoint requires Bearer (JWT) authentication (access token)
+        if (!empty($this->config->getAccessToken())) {
+            $headers['Authorization'] = 'Bearer ' . $this->config->getAccessToken();
+        }
+
+        $defaultHeaders = [];
+        if ($this->config->getUserAgent()) {
+            $defaultHeaders['User-Agent'] = $this->config->getUserAgent();
+        }
+
+        $headers = array_merge(
+            $defaultHeaders,
+            $headerParams,
+            $headers
+        );
+
+        $operationHost = $this->config->getHost();
+        $query = ObjectSerializer::buildQuery($queryParams);
+        return new Request(
+            'POST',
+            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $headers,
+            $httpBody
+        );
+    }
+
+    /**
+     * Operation requestSubscriptionCardUpdate
+     *
+     * Send the customer a link to replace a subscription&#39;s card
+     *
+     * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['requestSubscriptionCardUpdate'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return \Selectwin\Model\RequestSubscriptionCardUpdate202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     */
+    public function requestSubscriptionCardUpdate($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['requestSubscriptionCardUpdate'][0])
+    {
+        list($response) = $this->requestSubscriptionCardUpdateWithHttpInfo($subscription_id, $x_selectwin_account, $contentType);
+        return $response;
+    }
+
+    /**
+     * Operation requestSubscriptionCardUpdateWithHttpInfo
+     *
+     * Send the customer a link to replace a subscription&#39;s card
+     *
+     * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['requestSubscriptionCardUpdate'] to see the possible values for this operation
+     *
+     * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
+     * @throws \InvalidArgumentException
+     * @return array of \Selectwin\Model\RequestSubscriptionCardUpdate202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     */
+    public function requestSubscriptionCardUpdateWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['requestSubscriptionCardUpdate'][0])
+    {
+        $request = $this->requestSubscriptionCardUpdateRequest($subscription_id, $x_selectwin_account, $contentType);
+
+        try {
+            $options = $this->createHttpClientOption();
+            try {
+                $response = $this->client->send($request, $options);
+            } catch (RequestException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    $e->getResponse() ? $e->getResponse()->getHeaders() : null,
+                    $e->getResponse() ? (string) $e->getResponse()->getBody() : null
+                );
+            } catch (ConnectException $e) {
+                throw new ApiException(
+                    "[{$e->getCode()}] {$e->getMessage()}",
+                    (int) $e->getCode(),
+                    null,
+                    null
+                );
+            }
+
+            $statusCode = $response->getStatusCode();
+
+
+            switch($statusCode) {
+                case 202:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\RequestSubscriptionCardUpdate202Response',
+                        $request,
+                        $response,
+                    );
+                case 401:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 403:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 500:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+            }
+
+            
+
+            if ($statusCode < 200 || $statusCode > 299) {
+                throw new ApiException(
+                    sprintf(
+                        '[%d] Error connecting to the API (%s)',
+                        $statusCode,
+                        (string) $request->getUri()
+                    ),
+                    $statusCode,
+                    $response->getHeaders(),
+                    (string) $response->getBody()
+                );
+            }
+
+            return $this->handleResponseWithDataType(
+                '\Selectwin\Model\RequestSubscriptionCardUpdate202Response',
+                $request,
+                $response,
+            );
+        } catch (ApiException $e) {
+            switch ($e->getCode()) {
+                case 202:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\RequestSubscriptionCardUpdate202Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 401:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 403:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 500:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+            }
+        
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Operation requestSubscriptionCardUpdateAsync
+     *
+     * Send the customer a link to replace a subscription&#39;s card
+     *
+     * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['requestSubscriptionCardUpdate'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function requestSubscriptionCardUpdateAsync($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['requestSubscriptionCardUpdate'][0])
+    {
+        return $this->requestSubscriptionCardUpdateAsyncWithHttpInfo($subscription_id, $x_selectwin_account, $contentType)
+            ->then(
+                function ($response) {
+                    return $response[0];
+                }
+            );
+    }
+
+    /**
+     * Operation requestSubscriptionCardUpdateAsyncWithHttpInfo
+     *
+     * Send the customer a link to replace a subscription&#39;s card
+     *
+     * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['requestSubscriptionCardUpdate'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     */
+    public function requestSubscriptionCardUpdateAsyncWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['requestSubscriptionCardUpdate'][0])
+    {
+        $returnType = '\Selectwin\Model\RequestSubscriptionCardUpdate202Response';
+        $request = $this->requestSubscriptionCardUpdateRequest($subscription_id, $x_selectwin_account, $contentType);
+
+        return $this->client
+            ->sendAsync($request, $this->createHttpClientOption())
+            ->then(
+                function ($response) use ($returnType) {
+                    if ($returnType === '\SplFileObject') {
+                        $content = $response->getBody(); //stream goes to serializer
+                    } else {
+                        $content = (string) $response->getBody();
+                        if ($returnType !== 'string') {
+                            $content = json_decode($content);
+                        }
+                    }
+
+                    return [
+                        ObjectSerializer::deserialize($content, $returnType, []),
+                        $response->getStatusCode(),
+                        $response->getHeaders()
+                    ];
+                },
+                function ($exception) {
+                    $response = $exception->getResponse();
+                    $statusCode = $response->getStatusCode();
+                    throw new ApiException(
+                        sprintf(
+                            '[%d] Error connecting to the API (%s)',
+                            $statusCode,
+                            $exception->getRequest()->getUri()
+                        ),
+                        $statusCode,
+                        $response->getHeaders(),
+                        (string) $response->getBody()
+                    );
+                }
+            );
+    }
+
+    /**
+     * Create request for operation 'requestSubscriptionCardUpdate'
+     *
+     * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
+     * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['requestSubscriptionCardUpdate'] to see the possible values for this operation
+     *
+     * @throws \InvalidArgumentException
+     * @return \GuzzleHttp\Psr7\Request
+     */
+    public function requestSubscriptionCardUpdateRequest($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['requestSubscriptionCardUpdate'][0])
+    {
+
+        // verify the required parameter 'subscription_id' is set
+        if ($subscription_id === null || (is_array($subscription_id) && count($subscription_id) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $subscription_id when calling requestSubscriptionCardUpdate'
+            );
+        }
+        if (!preg_match("/^(subs|sub)_.+$/", $subscription_id)) {
+            throw new \InvalidArgumentException("invalid value for \"subscription_id\" when calling SubscriptionsApi.requestSubscriptionCardUpdate, must conform to the pattern /^(subs|sub)_.+$/.");
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.requestSubscriptionCardUpdate, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
+
+        $resourcePath = '/v1/subscriptions/{subscriptionId}/card-update-request';
+        $formParams = [];
+        $queryParams = [];
+        $headerParams = [];
+        $httpBody = '';
+        $multipart = false;
+
+
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -8745,15 +9472,16 @@ class SubscriptionsApi
      * Resume a paused subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resumeSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function resumeSubscription($subscription_id, string $contentType = self::contentTypes['resumeSubscription'][0])
+    public function resumeSubscription($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resumeSubscription'][0])
     {
-        list($response) = $this->resumeSubscriptionWithHttpInfo($subscription_id, $contentType);
+        list($response) = $this->resumeSubscriptionWithHttpInfo($subscription_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -8763,15 +9491,16 @@ class SubscriptionsApi
      * Resume a paused subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resumeSubscription'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptions200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function resumeSubscriptionWithHttpInfo($subscription_id, string $contentType = self::contentTypes['resumeSubscription'][0])
+    public function resumeSubscriptionWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resumeSubscription'][0])
     {
-        $request = $this->resumeSubscriptionRequest($subscription_id, $contentType);
+        $request = $this->resumeSubscriptionRequest($subscription_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -8918,14 +9647,15 @@ class SubscriptionsApi
      * Resume a paused subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resumeSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function resumeSubscriptionAsync($subscription_id, string $contentType = self::contentTypes['resumeSubscription'][0])
+    public function resumeSubscriptionAsync($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resumeSubscription'][0])
     {
-        return $this->resumeSubscriptionAsyncWithHttpInfo($subscription_id, $contentType)
+        return $this->resumeSubscriptionAsyncWithHttpInfo($subscription_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -8939,15 +9669,16 @@ class SubscriptionsApi
      * Resume a paused subscription
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resumeSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function resumeSubscriptionAsyncWithHttpInfo($subscription_id, string $contentType = self::contentTypes['resumeSubscription'][0])
+    public function resumeSubscriptionAsyncWithHttpInfo($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resumeSubscription'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptions200ResponseDataInner';
-        $request = $this->resumeSubscriptionRequest($subscription_id, $contentType);
+        $request = $this->resumeSubscriptionRequest($subscription_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -8989,12 +9720,13 @@ class SubscriptionsApi
      * Create request for operation 'resumeSubscription'
      *
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resumeSubscription'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function resumeSubscriptionRequest($subscription_id, string $contentType = self::contentTypes['resumeSubscription'][0])
+    public function resumeSubscriptionRequest($subscription_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resumeSubscription'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -9007,6 +9739,10 @@ class SubscriptionsApi
             throw new \InvalidArgumentException("invalid value for \"subscription_id\" when calling SubscriptionsApi.resumeSubscription, must conform to the pattern /^(subs|sub)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.resumeSubscription, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/resume';
         $formParams = [];
@@ -9016,6 +9752,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -9097,15 +9837,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateSubscriptionItem($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
+    public function updateSubscriptionItem($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
     {
-        list($response) = $this->updateSubscriptionItemWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $contentType);
+        list($response) = $this->updateSubscriptionItemWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -9117,15 +9858,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateSubscriptionItemWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
+    public function updateSubscriptionItemWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
     {
-        $request = $this->updateSubscriptionItemRequest($subscription_id, $item_id, $update_subscription_item_put_request, $contentType);
+        $request = $this->updateSubscriptionItemRequest($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -9176,6 +9918,12 @@ class SubscriptionsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -9257,6 +10005,14 @@ class SubscriptionsApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 422:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -9288,14 +10044,15 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionItemAsync($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
+    public function updateSubscriptionItemAsync($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
     {
-        return $this->updateSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $contentType)
+        return $this->updateSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -9311,15 +10068,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
+    public function updateSubscriptionItemAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionItems200ResponseDataInner';
-        $request = $this->updateSubscriptionItemRequest($subscription_id, $item_id, $update_subscription_item_put_request, $contentType);
+        $request = $this->updateSubscriptionItemRequest($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -9363,12 +10121,13 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItem'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateSubscriptionItemRequest($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
+    public function updateSubscriptionItemRequest($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItem'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -9398,6 +10157,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.updateSubscriptionItem, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/items/{itemId}';
         $formParams = [];
@@ -9407,6 +10170,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -9503,15 +10270,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItemPut'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateSubscriptionItemPut($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
+    public function updateSubscriptionItemPut($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
     {
-        list($response) = $this->updateSubscriptionItemPutWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $contentType);
+        list($response) = $this->updateSubscriptionItemPutWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -9523,15 +10291,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItemPut'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ListSubscriptionItems200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateSubscriptionItemPutWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
+    public function updateSubscriptionItemPutWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
     {
-        $request = $this->updateSubscriptionItemPutRequest($subscription_id, $item_id, $update_subscription_item_put_request, $contentType);
+        $request = $this->updateSubscriptionItemPutRequest($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -9582,6 +10351,12 @@ class SubscriptionsApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -9663,6 +10438,14 @@ class SubscriptionsApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 422:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -9694,14 +10477,15 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItemPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionItemPutAsync($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
+    public function updateSubscriptionItemPutAsync($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
     {
-        return $this->updateSubscriptionItemPutAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $contentType)
+        return $this->updateSubscriptionItemPutAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -9717,15 +10501,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItemPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionItemPutAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
+    public function updateSubscriptionItemPutAsyncWithHttpInfo($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionItems200ResponseDataInner';
-        $request = $this->updateSubscriptionItemPutRequest($subscription_id, $item_id, $update_subscription_item_put_request, $contentType);
+        $request = $this->updateSubscriptionItemPutRequest($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -9769,12 +10554,13 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $item_id Public identifier (sit_/item_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionItemPutRequest $update_subscription_item_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionItemPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateSubscriptionItemPutRequest($subscription_id, $item_id, $update_subscription_item_put_request, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
+    public function updateSubscriptionItemPutRequest($subscription_id, $item_id, $update_subscription_item_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionItemPut'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -9804,6 +10590,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.updateSubscriptionItemPut, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/items/{itemId}';
         $formParams = [];
@@ -9813,6 +10603,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -9909,15 +10703,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionSplits200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateSubscriptionSplit($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
+    public function updateSubscriptionSplit($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
     {
-        list($response) = $this->updateSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $contentType);
+        list($response) = $this->updateSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -9929,15 +10724,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionSplits200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
+    public function updateSubscriptionSplitWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
     {
-        $request = $this->updateSubscriptionSplitRequest($subscription_id, $split_id, $update_subscription_split_put_request, $contentType);
+        $request = $this->updateSubscriptionSplitRequest($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -10100,14 +10896,15 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionSplitAsync($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
+    public function updateSubscriptionSplitAsync($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
     {
-        return $this->updateSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $contentType)
+        return $this->updateSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -10123,15 +10920,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
+    public function updateSubscriptionSplitAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionSplits200ResponseDataInner';
-        $request = $this->updateSubscriptionSplitRequest($subscription_id, $split_id, $update_subscription_split_put_request, $contentType);
+        $request = $this->updateSubscriptionSplitRequest($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -10175,12 +10973,13 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplit'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateSubscriptionSplitRequest($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
+    public function updateSubscriptionSplitRequest($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplit'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -10210,6 +11009,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.updateSubscriptionSplit, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/splits/{splitId}';
         $formParams = [];
@@ -10219,6 +11022,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {
@@ -10315,15 +11122,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplitPut'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListSubscriptionSplits200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateSubscriptionSplitPut($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
+    public function updateSubscriptionSplitPut($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
     {
-        list($response) = $this->updateSubscriptionSplitPutWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $contentType);
+        list($response) = $this->updateSubscriptionSplitPutWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -10335,15 +11143,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplitPut'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListSubscriptionSplits200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateSubscriptionSplitPutWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
+    public function updateSubscriptionSplitPutWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
     {
-        $request = $this->updateSubscriptionSplitPutRequest($subscription_id, $split_id, $update_subscription_split_put_request, $contentType);
+        $request = $this->updateSubscriptionSplitPutRequest($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -10506,14 +11315,15 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplitPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionSplitPutAsync($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
+    public function updateSubscriptionSplitPutAsync($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
     {
-        return $this->updateSubscriptionSplitPutAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $contentType)
+        return $this->updateSubscriptionSplitPutAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -10529,15 +11339,16 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplitPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateSubscriptionSplitPutAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
+    public function updateSubscriptionSplitPutAsyncWithHttpInfo($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
     {
         $returnType = '\Selectwin\Model\ListSubscriptionSplits200ResponseDataInner';
-        $request = $this->updateSubscriptionSplitPutRequest($subscription_id, $split_id, $update_subscription_split_put_request, $contentType);
+        $request = $this->updateSubscriptionSplitPutRequest($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -10581,12 +11392,13 @@ class SubscriptionsApi
      * @param  string $subscription_id Public identifier (subs_/sub_…) (required)
      * @param  string $split_id Public identifier (ssp_/split_…) (required)
      * @param  \Selectwin\Model\UpdateSubscriptionSplitPutRequest $update_subscription_split_put_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateSubscriptionSplitPut'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateSubscriptionSplitPutRequest($subscription_id, $split_id, $update_subscription_split_put_request, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
+    public function updateSubscriptionSplitPutRequest($subscription_id, $split_id, $update_subscription_split_put_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateSubscriptionSplitPut'][0])
     {
 
         // verify the required parameter 'subscription_id' is set
@@ -10616,6 +11428,10 @@ class SubscriptionsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling SubscriptionsApi.updateSubscriptionSplitPut, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/subscriptions/{subscriptionId}/splits/{splitId}';
         $formParams = [];
@@ -10625,6 +11441,10 @@ class SubscriptionsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($subscription_id !== null) {

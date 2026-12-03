@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -36,6 +36,7 @@ use \Selectwin\ObjectSerializer;
  * CreateTransaction201ResponsePayment Class Doc Comment
  *
  * @category Class
+ * @description How the charge is paid: the Pix code, the boleto, the card used, the refusal.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -60,7 +61,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     protected static $openAPITypes = [
         'provider' => 'string',
         'version' => 'string',
-        'refused' => 'mixed',
+        'refused' => '\Selectwin\Model\CreateTransaction201ResponsePaymentRefused',
         'reusable' => 'bool',
         'billet_url' => 'string',
         'billet_barcode' => 'string',
@@ -69,17 +70,20 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         'billet_reference_number' => 'string',
         'pix_qr_code_emv' => 'string',
         'pix_qr_code_url' => 'string',
+        'nupay_payment_url' => 'string',
         'pix_qr_code_image' => 'string',
         'acquirer_transaction_number' => 'string',
         'card_first_digits' => 'string',
         'card_last_digits' => 'string',
         'card_brand' => 'string',
         'card_registered' => 'bool',
-        'installments' => 'int',
+        'card_id' => 'string',
+        'installments' => '\Selectwin\Model\ListTransactions200ResponseDataInnerInstallments',
         'expiration_date' => 'string',
         'paid_at' => 'string',
         'allow_renew_payment' => 'bool',
-        'invoice_link' => 'string'
+        'invoice_link' => 'string',
+        'invoice_path_link' => 'string'
     ];
 
     /**
@@ -101,17 +105,20 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         'billet_reference_number' => null,
         'pix_qr_code_emv' => null,
         'pix_qr_code_url' => null,
+        'nupay_payment_url' => null,
         'pix_qr_code_image' => null,
         'acquirer_transaction_number' => null,
         'card_first_digits' => null,
         'card_last_digits' => null,
         'card_brand' => null,
         'card_registered' => null,
+        'card_id' => null,
         'installments' => null,
         'expiration_date' => null,
         'paid_at' => null,
         'allow_renew_payment' => null,
-        'invoice_link' => null
+        'invoice_link' => null,
+        'invoice_path_link' => null
     ];
 
     /**
@@ -122,7 +129,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     protected static array $openAPINullables = [
         'provider' => false,
         'version' => false,
-        'refused' => true,
+        'refused' => false,
         'reusable' => false,
         'billet_url' => false,
         'billet_barcode' => false,
@@ -131,17 +138,20 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         'billet_reference_number' => false,
         'pix_qr_code_emv' => false,
         'pix_qr_code_url' => false,
+        'nupay_payment_url' => false,
         'pix_qr_code_image' => false,
         'acquirer_transaction_number' => false,
         'card_first_digits' => false,
         'card_last_digits' => false,
         'card_brand' => false,
         'card_registered' => false,
+        'card_id' => false,
         'installments' => false,
         'expiration_date' => false,
         'paid_at' => false,
         'allow_renew_payment' => false,
-        'invoice_link' => false
+        'invoice_link' => false,
+        'invoice_path_link' => false
     ];
 
     /**
@@ -241,17 +251,20 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         'billet_reference_number' => 'billetReferenceNumber',
         'pix_qr_code_emv' => 'pixQrCodeEmv',
         'pix_qr_code_url' => 'pixQrCodeUrl',
+        'nupay_payment_url' => 'nupayPaymentUrl',
         'pix_qr_code_image' => 'pixQrCodeImage',
         'acquirer_transaction_number' => 'acquirerTransactionNumber',
         'card_first_digits' => 'cardFirstDigits',
         'card_last_digits' => 'cardLastDigits',
         'card_brand' => 'cardBrand',
         'card_registered' => 'cardRegistered',
+        'card_id' => 'cardId',
         'installments' => 'installments',
         'expiration_date' => 'expirationDate',
         'paid_at' => 'paidAt',
         'allow_renew_payment' => 'allowRenewPayment',
-        'invoice_link' => 'invoiceLink'
+        'invoice_link' => 'invoiceLink',
+        'invoice_path_link' => 'invoicePathLink'
     ];
 
     /**
@@ -271,17 +284,20 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         'billet_reference_number' => 'setBilletReferenceNumber',
         'pix_qr_code_emv' => 'setPixQrCodeEmv',
         'pix_qr_code_url' => 'setPixQrCodeUrl',
+        'nupay_payment_url' => 'setNupayPaymentUrl',
         'pix_qr_code_image' => 'setPixQrCodeImage',
         'acquirer_transaction_number' => 'setAcquirerTransactionNumber',
         'card_first_digits' => 'setCardFirstDigits',
         'card_last_digits' => 'setCardLastDigits',
         'card_brand' => 'setCardBrand',
         'card_registered' => 'setCardRegistered',
+        'card_id' => 'setCardId',
         'installments' => 'setInstallments',
         'expiration_date' => 'setExpirationDate',
         'paid_at' => 'setPaidAt',
         'allow_renew_payment' => 'setAllowRenewPayment',
-        'invoice_link' => 'setInvoiceLink'
+        'invoice_link' => 'setInvoiceLink',
+        'invoice_path_link' => 'setInvoicePathLink'
     ];
 
     /**
@@ -301,17 +317,20 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         'billet_reference_number' => 'getBilletReferenceNumber',
         'pix_qr_code_emv' => 'getPixQrCodeEmv',
         'pix_qr_code_url' => 'getPixQrCodeUrl',
+        'nupay_payment_url' => 'getNupayPaymentUrl',
         'pix_qr_code_image' => 'getPixQrCodeImage',
         'acquirer_transaction_number' => 'getAcquirerTransactionNumber',
         'card_first_digits' => 'getCardFirstDigits',
         'card_last_digits' => 'getCardLastDigits',
         'card_brand' => 'getCardBrand',
         'card_registered' => 'getCardRegistered',
+        'card_id' => 'getCardId',
         'installments' => 'getInstallments',
         'expiration_date' => 'getExpirationDate',
         'paid_at' => 'getPaidAt',
         'allow_renew_payment' => 'getAllowRenewPayment',
-        'invoice_link' => 'getInvoiceLink'
+        'invoice_link' => 'getInvoiceLink',
+        'invoice_path_link' => 'getInvoicePathLink'
     ];
 
     /**
@@ -408,17 +427,20 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         $this->setIfExists('billet_reference_number', $data ?? [], null);
         $this->setIfExists('pix_qr_code_emv', $data ?? [], null);
         $this->setIfExists('pix_qr_code_url', $data ?? [], null);
+        $this->setIfExists('nupay_payment_url', $data ?? [], null);
         $this->setIfExists('pix_qr_code_image', $data ?? [], null);
         $this->setIfExists('acquirer_transaction_number', $data ?? [], null);
         $this->setIfExists('card_first_digits', $data ?? [], null);
         $this->setIfExists('card_last_digits', $data ?? [], null);
         $this->setIfExists('card_brand', $data ?? [], null);
         $this->setIfExists('card_registered', $data ?? [], null);
+        $this->setIfExists('card_id', $data ?? [], null);
         $this->setIfExists('installments', $data ?? [], null);
         $this->setIfExists('expiration_date', $data ?? [], null);
         $this->setIfExists('paid_at', $data ?? [], null);
         $this->setIfExists('allow_renew_payment', $data ?? [], null);
         $this->setIfExists('invoice_link', $data ?? [], null);
+        $this->setIfExists('invoice_path_link', $data ?? [], null);
     }
 
     /**
@@ -472,6 +494,9 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
             );
         }
 
+        if ($this->container['refused'] === null) {
+            $invalidProperties[] = "'refused' can't be null";
+        }
         if ($this->container['reusable'] === null) {
             $invalidProperties[] = "'reusable' can't be null";
         }
@@ -514,6 +539,9 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         if ($this->container['card_registered'] === null) {
             $invalidProperties[] = "'card_registered' can't be null";
         }
+        if ($this->container['card_id'] === null) {
+            $invalidProperties[] = "'card_id' can't be null";
+        }
         if ($this->container['installments'] === null) {
             $invalidProperties[] = "'installments' can't be null";
         }
@@ -528,6 +556,9 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
         }
         if ($this->container['invoice_link'] === null) {
             $invalidProperties[] = "'invoice_link' can't be null";
+        }
+        if ($this->container['invoice_path_link'] === null) {
+            $invalidProperties[] = "'invoice_path_link' can't be null";
         }
         return $invalidProperties;
     }
@@ -557,7 +588,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets provider
      *
-     * @param string $provider provider
+     * @param string $provider Always `selectwin`.
      *
      * @return self
      */
@@ -594,7 +625,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets version
      *
-     * @param string $version version
+     * @param string $version Version of the payment object.
      *
      * @return self
      */
@@ -621,7 +652,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Gets refused
      *
-     * @return mixed|null
+     * @return \Selectwin\Model\CreateTransaction201ResponsePaymentRefused
      */
     public function getRefused()
     {
@@ -631,21 +662,14 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets refused
      *
-     * @param mixed|null $refused refused
+     * @param \Selectwin\Model\CreateTransaction201ResponsePaymentRefused $refused refused
      *
      * @return self
      */
     public function setRefused($refused)
     {
         if (is_null($refused)) {
-            array_push($this->openAPINullablesSetToNull, 'refused');
-        } else {
-            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
-            $index = array_search('refused', $nullablesSetToNull);
-            if ($index !== FALSE) {
-                unset($nullablesSetToNull[$index]);
-                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
-            }
+            throw new \InvalidArgumentException('non-nullable refused cannot be null');
         }
         $this->container['refused'] = $refused;
 
@@ -665,7 +689,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets reusable
      *
-     * @param bool $reusable reusable
+     * @param bool $reusable Whether the payment can be reused (always `false` today).
      *
      * @return self
      */
@@ -692,7 +716,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets billet_url
      *
-     * @param string $billet_url billet_url
+     * @param string $billet_url URL of the boleto (PDF); `null` for the other methods and until it is issued.
      *
      * @return self
      */
@@ -719,7 +743,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets billet_barcode
      *
-     * @param string $billet_barcode billet_barcode
+     * @param string $billet_barcode Digitable line of the boleto.
      *
      * @return self
      */
@@ -746,7 +770,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets billet_sequence
      *
-     * @param string $billet_sequence billet_sequence
+     * @param string $billet_sequence Sequence number of the boleto.
      *
      * @return self
      */
@@ -773,7 +797,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets billet_document_number
      *
-     * @param string $billet_document_number billet_document_number
+     * @param string $billet_document_number Document number of the boleto.
      *
      * @return self
      */
@@ -800,7 +824,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets billet_reference_number
      *
-     * @param string $billet_reference_number billet_reference_number
+     * @param string $billet_reference_number Reference number of the boleto.
      *
      * @return self
      */
@@ -827,7 +851,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets pix_qr_code_emv
      *
-     * @param string $pix_qr_code_emv pix_qr_code_emv
+     * @param string $pix_qr_code_emv Pix copy-and-paste code (EMV); `null` until it is issued.
      *
      * @return self
      */
@@ -854,7 +878,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets pix_qr_code_url
      *
-     * @param string $pix_qr_code_url pix_qr_code_url
+     * @param string $pix_qr_code_url URL of the Pix QR code image.
      *
      * @return self
      */
@@ -864,6 +888,33 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
             throw new \InvalidArgumentException('non-nullable pix_qr_code_url cannot be null');
         }
         $this->container['pix_qr_code_url'] = $pix_qr_code_url;
+
+        return $this;
+    }
+
+    /**
+     * Gets nupay_payment_url
+     *
+     * @return string|null
+     */
+    public function getNupayPaymentUrl()
+    {
+        return $this->container['nupay_payment_url'];
+    }
+
+    /**
+     * Sets nupay_payment_url
+     *
+     * @param string|null $nupay_payment_url NuPay: the approval link in the Nubank app, where the buyer is sent. `null` for the other methods.
+     *
+     * @return self
+     */
+    public function setNupayPaymentUrl($nupay_payment_url)
+    {
+        if (is_null($nupay_payment_url)) {
+            throw new \InvalidArgumentException('non-nullable nupay_payment_url cannot be null');
+        }
+        $this->container['nupay_payment_url'] = $nupay_payment_url;
 
         return $this;
     }
@@ -881,7 +932,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets pix_qr_code_image
      *
-     * @param string $pix_qr_code_image pix_qr_code_image
+     * @param string $pix_qr_code_image Pix QR code image (base64); `null` when not available.
      *
      * @return self
      */
@@ -908,7 +959,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets acquirer_transaction_number
      *
-     * @param string $acquirer_transaction_number acquirer_transaction_number
+     * @param string $acquirer_transaction_number Number of the charge at the payment provider (NSU).
      *
      * @return self
      */
@@ -935,7 +986,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets card_first_digits
      *
-     * @param string $card_first_digits card_first_digits
+     * @param string $card_first_digits First six digits of the card; `null` for the other methods.
      *
      * @return self
      */
@@ -962,7 +1013,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets card_last_digits
      *
-     * @param string $card_last_digits card_last_digits
+     * @param string $card_last_digits Last four digits of the card.
      *
      * @return self
      */
@@ -989,7 +1040,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets card_brand
      *
-     * @param string $card_brand card_brand
+     * @param string $card_brand Card brand.
      *
      * @return self
      */
@@ -1016,7 +1067,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets card_registered
      *
-     * @param bool $card_registered card_registered
+     * @param bool $card_registered Whether the card was saved on the customer.
      *
      * @return self
      */
@@ -1031,9 +1082,36 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     }
 
     /**
+     * Gets card_id
+     *
+     * @return string
+     */
+    public function getCardId()
+    {
+        return $this->container['card_id'];
+    }
+
+    /**
+     * Sets card_id
+     *
+     * @param string $card_id Public id (`card_…`) of the card this charge used, when it was saved on the customer — the same `GET /v1/cards` lists. Use it to charge renewals with `payment.card.id`. `null` without a card.
+     *
+     * @return self
+     */
+    public function setCardId($card_id)
+    {
+        if (is_null($card_id)) {
+            throw new \InvalidArgumentException('non-nullable card_id cannot be null');
+        }
+        $this->container['card_id'] = $card_id;
+
+        return $this;
+    }
+
+    /**
      * Gets installments
      *
-     * @return int
+     * @return \Selectwin\Model\ListTransactions200ResponseDataInnerInstallments
      */
     public function getInstallments()
     {
@@ -1043,7 +1121,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets installments
      *
-     * @param int $installments installments
+     * @param \Selectwin\Model\ListTransactions200ResponseDataInnerInstallments $installments installments
      *
      * @return self
      */
@@ -1070,7 +1148,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets expiration_date
      *
-     * @param string $expiration_date expiration_date
+     * @param string $expiration_date When the Pix or the boleto expires; `null` for cards.
      *
      * @return self
      */
@@ -1097,7 +1175,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets paid_at
      *
-     * @param string $paid_at paid_at
+     * @param string $paid_at When the charge was paid; `null` until then.
      *
      * @return self
      */
@@ -1124,7 +1202,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets allow_renew_payment
      *
-     * @param bool $allow_renew_payment allow_renew_payment
+     * @param bool $allow_renew_payment Whether a new Pix/boleto can be issued for this charge (`true` for those methods).
      *
      * @return self
      */
@@ -1151,7 +1229,7 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
     /**
      * Sets invoice_link
      *
-     * @param string $invoice_link invoice_link
+     * @param string $invoice_link URL of the hosted receipt of this charge (`{host}/r/…`), on your checkout domain where the sale was made (else your ready checkout domain; the platform domain only when your store has none). `null` on the create response — filled on the read and on the webhooks.
      *
      * @return self
      */
@@ -1161,6 +1239,33 @@ class CreateTransaction201ResponsePayment implements ModelInterface, ArrayAccess
             throw new \InvalidArgumentException('non-nullable invoice_link cannot be null');
         }
         $this->container['invoice_link'] = $invoice_link;
+
+        return $this;
+    }
+
+    /**
+     * Gets invoice_path_link
+     *
+     * @return string
+     */
+    public function getInvoicePathLink()
+    {
+        return $this->container['invoice_path_link'];
+    }
+
+    /**
+     * Sets invoice_path_link
+     *
+     * @param string $invoice_path_link The same receipt, as a path (`/r/{env}/{token}`) to render on your own domain. `null` only when the receipt cannot be signed, and on the create response.
+     *
+     * @return self
+     */
+    public function setInvoicePathLink($invoice_path_link)
+    {
+        if (is_null($invoice_path_link)) {
+            throw new \InvalidArgumentException('non-nullable invoice_path_link cannot be null');
+        }
+        $this->container['invoice_path_link'] = $invoice_path_link;
 
         return $this;
     }

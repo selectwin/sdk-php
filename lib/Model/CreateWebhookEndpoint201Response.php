@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -62,12 +62,16 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         'name' => 'string',
         'endpoint' => 'string',
         'enabled' => 'bool',
-        'events' => 'string[]',
+        'created_by_app' => '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInnerCreatedByApp',
+        'disabled_reason' => '\Selectwin\Model\CreateWebhookEndpoint201ResponseDisabledReason',
+        'disabled_at' => 'string',
+        'disabled_canceled_dispatches' => '\Selectwin\Model\CreateWebhookEndpoint201ResponseDisabledCanceledDispatches',
+        'events' => '\Selectwin\Model\CreateWebhookEndpoint201ResponseEvents',
         'force_active' => 'bool',
         'shots_qty' => 'int',
         'failed_shots_qty' => 'int',
         'last_delivery_at' => 'string',
-        'metadata' => 'array<string,mixed>',
+        'metadata' => '\Selectwin\Model\ListCustomers200ResponseDataInnerMetadata',
         'created_at' => 'string',
         'updated_at' => 'string',
         'merchant' => '\Selectwin\Model\ListCustomers200ResponseDataInnerMerchant',
@@ -87,6 +91,10 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         'name' => null,
         'endpoint' => null,
         'enabled' => null,
+        'created_by_app' => null,
+        'disabled_reason' => null,
+        'disabled_at' => null,
+        'disabled_canceled_dispatches' => null,
         'events' => null,
         'force_active' => null,
         'shots_qty' => null,
@@ -110,6 +118,10 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         'name' => false,
         'endpoint' => false,
         'enabled' => false,
+        'created_by_app' => false,
+        'disabled_reason' => false,
+        'disabled_at' => false,
+        'disabled_canceled_dispatches' => false,
         'events' => false,
         'force_active' => false,
         'shots_qty' => false,
@@ -213,6 +225,10 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         'name' => 'name',
         'endpoint' => 'endpoint',
         'enabled' => 'enabled',
+        'created_by_app' => 'createdByApp',
+        'disabled_reason' => 'disabledReason',
+        'disabled_at' => 'disabledAt',
+        'disabled_canceled_dispatches' => 'disabledCanceledDispatches',
         'events' => 'events',
         'force_active' => 'forceActive',
         'shots_qty' => 'shotsQty',
@@ -236,6 +252,10 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         'name' => 'setName',
         'endpoint' => 'setEndpoint',
         'enabled' => 'setEnabled',
+        'created_by_app' => 'setCreatedByApp',
+        'disabled_reason' => 'setDisabledReason',
+        'disabled_at' => 'setDisabledAt',
+        'disabled_canceled_dispatches' => 'setDisabledCanceledDispatches',
         'events' => 'setEvents',
         'force_active' => 'setForceActive',
         'shots_qty' => 'setShotsQty',
@@ -259,6 +279,10 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         'name' => 'getName',
         'endpoint' => 'getEndpoint',
         'enabled' => 'getEnabled',
+        'created_by_app' => 'getCreatedByApp',
+        'disabled_reason' => 'getDisabledReason',
+        'disabled_at' => 'getDisabledAt',
+        'disabled_canceled_dispatches' => 'getDisabledCanceledDispatches',
         'events' => 'getEvents',
         'force_active' => 'getForceActive',
         'shots_qty' => 'getShotsQty',
@@ -333,6 +357,10 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         $this->setIfExists('name', $data ?? [], null);
         $this->setIfExists('endpoint', $data ?? [], null);
         $this->setIfExists('enabled', $data ?? [], null);
+        $this->setIfExists('created_by_app', $data ?? [], null);
+        $this->setIfExists('disabled_reason', $data ?? [], null);
+        $this->setIfExists('disabled_at', $data ?? [], null);
+        $this->setIfExists('disabled_canceled_dispatches', $data ?? [], null);
         $this->setIfExists('events', $data ?? [], null);
         $this->setIfExists('force_active', $data ?? [], null);
         $this->setIfExists('shots_qty', $data ?? [], null);
@@ -388,6 +416,18 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
         }
         if ($this->container['enabled'] === null) {
             $invalidProperties[] = "'enabled' can't be null";
+        }
+        if ($this->container['created_by_app'] === null) {
+            $invalidProperties[] = "'created_by_app' can't be null";
+        }
+        if ($this->container['disabled_reason'] === null) {
+            $invalidProperties[] = "'disabled_reason' can't be null";
+        }
+        if ($this->container['disabled_at'] === null) {
+            $invalidProperties[] = "'disabled_at' can't be null";
+        }
+        if ($this->container['disabled_canceled_dispatches'] === null) {
+            $invalidProperties[] = "'disabled_canceled_dispatches' can't be null";
         }
         if ($this->container['events'] === null) {
             $invalidProperties[] = "'events' can't be null";
@@ -476,7 +516,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets name
      *
-     * @param string $name name
+     * @param string $name Endpoint name.
      *
      * @return self
      */
@@ -503,7 +543,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets endpoint
      *
-     * @param string $endpoint endpoint
+     * @param string $endpoint The URL that receives the events.
      *
      * @return self
      */
@@ -530,7 +570,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets enabled
      *
-     * @param bool $enabled enabled
+     * @param bool $enabled Whether the endpoint receives deliveries.
      *
      * @return self
      */
@@ -545,9 +585,117 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     }
 
     /**
+     * Gets created_by_app
+     *
+     * @return \Selectwin\Model\ListWebhookEndpoints200ResponseDataInnerCreatedByApp
+     */
+    public function getCreatedByApp()
+    {
+        return $this->container['created_by_app'];
+    }
+
+    /**
+     * Sets created_by_app
+     *
+     * @param \Selectwin\Model\ListWebhookEndpoints200ResponseDataInnerCreatedByApp $created_by_app created_by_app
+     *
+     * @return self
+     */
+    public function setCreatedByApp($created_by_app)
+    {
+        if (is_null($created_by_app)) {
+            throw new \InvalidArgumentException('non-nullable created_by_app cannot be null');
+        }
+        $this->container['created_by_app'] = $created_by_app;
+
+        return $this;
+    }
+
+    /**
+     * Gets disabled_reason
+     *
+     * @return \Selectwin\Model\CreateWebhookEndpoint201ResponseDisabledReason
+     */
+    public function getDisabledReason()
+    {
+        return $this->container['disabled_reason'];
+    }
+
+    /**
+     * Sets disabled_reason
+     *
+     * @param \Selectwin\Model\CreateWebhookEndpoint201ResponseDisabledReason $disabled_reason disabled_reason
+     *
+     * @return self
+     */
+    public function setDisabledReason($disabled_reason)
+    {
+        if (is_null($disabled_reason)) {
+            throw new \InvalidArgumentException('non-nullable disabled_reason cannot be null');
+        }
+        $this->container['disabled_reason'] = $disabled_reason;
+
+        return $this;
+    }
+
+    /**
+     * Gets disabled_at
+     *
+     * @return string
+     */
+    public function getDisabledAt()
+    {
+        return $this->container['disabled_at'];
+    }
+
+    /**
+     * Sets disabled_at
+     *
+     * @param string $disabled_at When it was disabled; `null` while enabled.
+     *
+     * @return self
+     */
+    public function setDisabledAt($disabled_at)
+    {
+        if (is_null($disabled_at)) {
+            throw new \InvalidArgumentException('non-nullable disabled_at cannot be null');
+        }
+        $this->container['disabled_at'] = $disabled_at;
+
+        return $this;
+    }
+
+    /**
+     * Gets disabled_canceled_dispatches
+     *
+     * @return \Selectwin\Model\CreateWebhookEndpoint201ResponseDisabledCanceledDispatches
+     */
+    public function getDisabledCanceledDispatches()
+    {
+        return $this->container['disabled_canceled_dispatches'];
+    }
+
+    /**
+     * Sets disabled_canceled_dispatches
+     *
+     * @param \Selectwin\Model\CreateWebhookEndpoint201ResponseDisabledCanceledDispatches $disabled_canceled_dispatches disabled_canceled_dispatches
+     *
+     * @return self
+     */
+    public function setDisabledCanceledDispatches($disabled_canceled_dispatches)
+    {
+        if (is_null($disabled_canceled_dispatches)) {
+            throw new \InvalidArgumentException('non-nullable disabled_canceled_dispatches cannot be null');
+        }
+        $this->container['disabled_canceled_dispatches'] = $disabled_canceled_dispatches;
+
+        return $this;
+    }
+
+    /**
      * Gets events
      *
-     * @return string[]
+     * @return \Selectwin\Model\CreateWebhookEndpoint201ResponseEvents
      */
     public function getEvents()
     {
@@ -557,7 +705,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets events
      *
-     * @param string[] $events events
+     * @param \Selectwin\Model\CreateWebhookEndpoint201ResponseEvents $events events
      *
      * @return self
      */
@@ -584,7 +732,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets force_active
      *
-     * @param bool $force_active force_active
+     * @param bool $force_active Whether every event type is delivered.
      *
      * @return self
      */
@@ -611,7 +759,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets shots_qty
      *
-     * @param int $shots_qty shots_qty
+     * @param int $shots_qty Total deliveries attempted.
      *
      * @return self
      */
@@ -638,7 +786,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets failed_shots_qty
      *
-     * @param int $failed_shots_qty failed_shots_qty
+     * @param int $failed_shots_qty Deliveries that failed.
      *
      * @return self
      */
@@ -665,7 +813,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets last_delivery_at
      *
-     * @param string $last_delivery_at last_delivery_at
+     * @param string $last_delivery_at When the last delivery was made; `null` when none.
      *
      * @return self
      */
@@ -682,7 +830,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Gets metadata
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\ListCustomers200ResponseDataInnerMetadata
      */
     public function getMetadata()
     {
@@ -692,7 +840,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets metadata
      *
-     * @param array<string,mixed> $metadata metadata
+     * @param \Selectwin\Model\ListCustomers200ResponseDataInnerMetadata $metadata metadata
      *
      * @return self
      */
@@ -719,7 +867,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */
@@ -746,7 +894,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param string $updated_at When the resource was last updated (ISO 8601, UTC).
      *
      * @return self
      */
@@ -800,7 +948,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets _links
      *
-     * @param array<string,\Selectwin\Model\ListCustomers200ResponseDataInnerLinksValue>|null $_links _links
+     * @param array<string,\Selectwin\Model\ListCustomers200ResponseDataInnerLinksValue>|null $_links Links to related operations, keyed by action (`self`, `create`, `update`, `delete`, `list`…).
      *
      * @return self
      */
@@ -827,7 +975,7 @@ class CreateWebhookEndpoint201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets secret
      *
-     * @param string $secret secret
+     * @param string $secret The signing secret of the endpoint — shown ONCE, here. Use it to verify the signature of every delivery.
      *
      * @return self
      */

@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -60,7 +60,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     protected static $openAPITypes = [
         'id' => 'string',
         'custom_id' => 'string',
-        'customer_id' => 'string',
+        'customer_id' => '\Selectwin\Model\GetCustomer200ResponseTransactionsInnerCustomerId',
         'card_brand' => 'string',
         'amount' => 'string',
         'original_amount' => 'string',
@@ -71,7 +71,17 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         'approved_at' => 'string',
         'updated_at' => 'string',
         'created_at' => 'string',
-        'images' => 'string[]'
+        'images' => 'string[]',
+        'delivery' => '\Selectwin\Model\GetCustomer200ResponseTransactionsInnerDelivery',
+        'net' => 'int',
+        'refunded_amount' => 'int',
+        'installments' => '\Selectwin\Model\GetCustomer200ResponseTransactionsInnerInstallments',
+        'source' => 'string',
+        'checkout_session_id' => 'string',
+        'payment_link_id' => 'string',
+        'title' => 'string',
+        'customer' => '\Selectwin\Model\GetCustomer200ResponseTransactionsInnerCustomer',
+        'items_summary' => '\Selectwin\Model\GetCustomer200ResponseTransactionsInnerItemsSummary'
     ];
 
     /**
@@ -95,7 +105,17 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         'approved_at' => null,
         'updated_at' => null,
         'created_at' => null,
-        'images' => null
+        'images' => null,
+        'delivery' => null,
+        'net' => null,
+        'refunded_amount' => null,
+        'installments' => null,
+        'source' => null,
+        'checkout_session_id' => null,
+        'payment_link_id' => null,
+        'title' => null,
+        'customer' => null,
+        'items_summary' => null
     ];
 
     /**
@@ -117,7 +137,17 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         'approved_at' => false,
         'updated_at' => false,
         'created_at' => false,
-        'images' => false
+        'images' => false,
+        'delivery' => false,
+        'net' => false,
+        'refunded_amount' => false,
+        'installments' => false,
+        'source' => false,
+        'checkout_session_id' => false,
+        'payment_link_id' => false,
+        'title' => false,
+        'customer' => false,
+        'items_summary' => false
     ];
 
     /**
@@ -219,7 +249,17 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         'approved_at' => 'approvedAt',
         'updated_at' => 'updatedAt',
         'created_at' => 'createdAt',
-        'images' => 'images'
+        'images' => 'images',
+        'delivery' => 'delivery',
+        'net' => 'net',
+        'refunded_amount' => 'refundedAmount',
+        'installments' => 'installments',
+        'source' => 'source',
+        'checkout_session_id' => 'checkoutSessionId',
+        'payment_link_id' => 'paymentLinkId',
+        'title' => 'title',
+        'customer' => 'customer',
+        'items_summary' => 'itemsSummary'
     ];
 
     /**
@@ -241,7 +281,17 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         'approved_at' => 'setApprovedAt',
         'updated_at' => 'setUpdatedAt',
         'created_at' => 'setCreatedAt',
-        'images' => 'setImages'
+        'images' => 'setImages',
+        'delivery' => 'setDelivery',
+        'net' => 'setNet',
+        'refunded_amount' => 'setRefundedAmount',
+        'installments' => 'setInstallments',
+        'source' => 'setSource',
+        'checkout_session_id' => 'setCheckoutSessionId',
+        'payment_link_id' => 'setPaymentLinkId',
+        'title' => 'setTitle',
+        'customer' => 'setCustomer',
+        'items_summary' => 'setItemsSummary'
     ];
 
     /**
@@ -263,7 +313,17 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         'approved_at' => 'getApprovedAt',
         'updated_at' => 'getUpdatedAt',
         'created_at' => 'getCreatedAt',
-        'images' => 'getImages'
+        'images' => 'getImages',
+        'delivery' => 'getDelivery',
+        'net' => 'getNet',
+        'refunded_amount' => 'getRefundedAmount',
+        'installments' => 'getInstallments',
+        'source' => 'getSource',
+        'checkout_session_id' => 'getCheckoutSessionId',
+        'payment_link_id' => 'getPaymentLinkId',
+        'title' => 'getTitle',
+        'customer' => 'getCustomer',
+        'items_summary' => 'getItemsSummary'
     ];
 
     /**
@@ -337,6 +397,16 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         $this->setIfExists('updated_at', $data ?? [], null);
         $this->setIfExists('created_at', $data ?? [], null);
         $this->setIfExists('images', $data ?? [], null);
+        $this->setIfExists('delivery', $data ?? [], null);
+        $this->setIfExists('net', $data ?? [], null);
+        $this->setIfExists('refunded_amount', $data ?? [], null);
+        $this->setIfExists('installments', $data ?? [], null);
+        $this->setIfExists('source', $data ?? [], null);
+        $this->setIfExists('checkout_session_id', $data ?? [], null);
+        $this->setIfExists('payment_link_id', $data ?? [], null);
+        $this->setIfExists('title', $data ?? [], null);
+        $this->setIfExists('customer', $data ?? [], null);
+        $this->setIfExists('items_summary', $data ?? [], null);
     }
 
     /**
@@ -379,10 +449,6 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         if ($this->container['customer_id'] === null) {
             $invalidProperties[] = "'customer_id' can't be null";
         }
-        if (!preg_match("/^(cus)_.+$/", $this->container['customer_id'])) {
-            $invalidProperties[] = "invalid value for 'customer_id', must be conform to the pattern /^(cus)_.+$/.";
-        }
-
         if ($this->container['card_brand'] === null) {
             $invalidProperties[] = "'card_brand' can't be null";
         }
@@ -415,6 +481,36 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         }
         if ($this->container['images'] === null) {
             $invalidProperties[] = "'images' can't be null";
+        }
+        if ($this->container['delivery'] === null) {
+            $invalidProperties[] = "'delivery' can't be null";
+        }
+        if ($this->container['net'] === null) {
+            $invalidProperties[] = "'net' can't be null";
+        }
+        if ($this->container['refunded_amount'] === null) {
+            $invalidProperties[] = "'refunded_amount' can't be null";
+        }
+        if ($this->container['installments'] === null) {
+            $invalidProperties[] = "'installments' can't be null";
+        }
+        if ($this->container['source'] === null) {
+            $invalidProperties[] = "'source' can't be null";
+        }
+        if ($this->container['checkout_session_id'] === null) {
+            $invalidProperties[] = "'checkout_session_id' can't be null";
+        }
+        if ($this->container['payment_link_id'] === null) {
+            $invalidProperties[] = "'payment_link_id' can't be null";
+        }
+        if ($this->container['title'] === null) {
+            $invalidProperties[] = "'title' can't be null";
+        }
+        if ($this->container['customer'] === null) {
+            $invalidProperties[] = "'customer' can't be null";
+        }
+        if ($this->container['items_summary'] === null) {
+            $invalidProperties[] = "'items_summary' can't be null";
         }
         return $invalidProperties;
     }
@@ -476,7 +572,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets custom_id
      *
-     * @param string $custom_id custom_id
+     * @param string $custom_id Your custom id of the charge; `null` on old charges.
      *
      * @return self
      */
@@ -493,7 +589,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Gets customer_id
      *
-     * @return string
+     * @return \Selectwin\Model\GetCustomer200ResponseTransactionsInnerCustomerId
      */
     public function getCustomerId()
     {
@@ -503,7 +599,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets customer_id
      *
-     * @param string $customer_id Public identifier (cus_…)
+     * @param \Selectwin\Model\GetCustomer200ResponseTransactionsInnerCustomerId $customer_id customer_id
      *
      * @return self
      */
@@ -512,11 +608,6 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
         if (is_null($customer_id)) {
             throw new \InvalidArgumentException('non-nullable customer_id cannot be null');
         }
-
-        if ((!preg_match("/^(cus)_.+$/", ObjectSerializer::toString($customer_id)))) {
-            throw new \InvalidArgumentException("invalid value for \$customer_id when calling GetCustomer200ResponseTransactionsInner., must conform to the pattern /^(cus)_.+$/.");
-        }
-
         $this->container['customer_id'] = $customer_id;
 
         return $this;
@@ -535,7 +626,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets card_brand
      *
-     * @param string $card_brand card_brand
+     * @param string $card_brand Card brand; `null` for the other methods.
      *
      * @return self
      */
@@ -562,7 +653,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets amount
      *
-     * @param string $amount amount
+     * @param string $amount Amount charged, in cents (as a string).
      *
      * @return self
      */
@@ -589,7 +680,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets original_amount
      *
-     * @param string $original_amount original_amount
+     * @param string $original_amount Amount before discounts, in cents (as a string).
      *
      * @return self
      */
@@ -616,7 +707,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets status
      *
-     * @param string $status status
+     * @param string $status Status of the charge.
      *
      * @return self
      */
@@ -643,7 +734,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets method
      *
-     * @param string $method method
+     * @param string $method Payment method.
      *
      * @return self
      */
@@ -670,7 +761,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets currency
      *
-     * @param string $currency currency
+     * @param string $currency Currency (ISO 4217).
      *
      * @return self
      */
@@ -697,7 +788,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets fees
      *
-     * @param int $fees fees
+     * @param int $fees Total fees, in cents.
      *
      * @return self
      */
@@ -724,7 +815,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets approved_at
      *
-     * @param string $approved_at approved_at
+     * @param string $approved_at When the charge was approved; `null` otherwise.
      *
      * @return self
      */
@@ -751,7 +842,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param string $updated_at When the resource was last updated (ISO 8601, UTC).
      *
      * @return self
      */
@@ -778,7 +869,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */
@@ -805,7 +896,7 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
     /**
      * Sets images
      *
-     * @param string[] $images images
+     * @param string[] $images Image URLs of the items.
      *
      * @return self
      */
@@ -815,6 +906,276 @@ class GetCustomer200ResponseTransactionsInner implements ModelInterface, ArrayAc
             throw new \InvalidArgumentException('non-nullable images cannot be null');
         }
         $this->container['images'] = $images;
+
+        return $this;
+    }
+
+    /**
+     * Gets delivery
+     *
+     * @return \Selectwin\Model\GetCustomer200ResponseTransactionsInnerDelivery
+     */
+    public function getDelivery()
+    {
+        return $this->container['delivery'];
+    }
+
+    /**
+     * Sets delivery
+     *
+     * @param \Selectwin\Model\GetCustomer200ResponseTransactionsInnerDelivery $delivery delivery
+     *
+     * @return self
+     */
+    public function setDelivery($delivery)
+    {
+        if (is_null($delivery)) {
+            throw new \InvalidArgumentException('non-nullable delivery cannot be null');
+        }
+        $this->container['delivery'] = $delivery;
+
+        return $this;
+    }
+
+    /**
+     * Gets net
+     *
+     * @return int
+     */
+    public function getNet()
+    {
+        return $this->container['net'];
+    }
+
+    /**
+     * Sets net
+     *
+     * @param int $net What you receive: `amount − fees`, in cents.
+     *
+     * @return self
+     */
+    public function setNet($net)
+    {
+        if (is_null($net)) {
+            throw new \InvalidArgumentException('non-nullable net cannot be null');
+        }
+        $this->container['net'] = $net;
+
+        return $this;
+    }
+
+    /**
+     * Gets refunded_amount
+     *
+     * @return int
+     */
+    public function getRefundedAmount()
+    {
+        return $this->container['refunded_amount'];
+    }
+
+    /**
+     * Sets refunded_amount
+     *
+     * @param int $refunded_amount How much of this charge was already refunded, in cents (the settled refunds).
+     *
+     * @return self
+     */
+    public function setRefundedAmount($refunded_amount)
+    {
+        if (is_null($refunded_amount)) {
+            throw new \InvalidArgumentException('non-nullable refunded_amount cannot be null');
+        }
+        $this->container['refunded_amount'] = $refunded_amount;
+
+        return $this;
+    }
+
+    /**
+     * Gets installments
+     *
+     * @return \Selectwin\Model\GetCustomer200ResponseTransactionsInnerInstallments
+     */
+    public function getInstallments()
+    {
+        return $this->container['installments'];
+    }
+
+    /**
+     * Sets installments
+     *
+     * @param \Selectwin\Model\GetCustomer200ResponseTransactionsInnerInstallments $installments installments
+     *
+     * @return self
+     */
+    public function setInstallments($installments)
+    {
+        if (is_null($installments)) {
+            throw new \InvalidArgumentException('non-nullable installments cannot be null');
+        }
+        $this->container['installments'] = $installments;
+
+        return $this;
+    }
+
+    /**
+     * Gets source
+     *
+     * @return string
+     */
+    public function getSource()
+    {
+        return $this->container['source'];
+    }
+
+    /**
+     * Sets source
+     *
+     * @param string $source Where the sale came from: `direct` (the checkout page of your site), `link` (a payment link), `api`, `checkout`, `subscription`, `upsell`, `platform-billing`, or the text your integration sent; `null` when it was not recorded (old sales).
+     *
+     * @return self
+     */
+    public function setSource($source)
+    {
+        if (is_null($source)) {
+            throw new \InvalidArgumentException('non-nullable source cannot be null');
+        }
+        $this->container['source'] = $source;
+
+        return $this;
+    }
+
+    /**
+     * Gets checkout_session_id
+     *
+     * @return string
+     */
+    public function getCheckoutSessionId()
+    {
+        return $this->container['checkout_session_id'];
+    }
+
+    /**
+     * Sets checkout_session_id
+     *
+     * @param string $checkout_session_id The checkout session the sale came from; `null` when it did not come from one.
+     *
+     * @return self
+     */
+    public function setCheckoutSessionId($checkout_session_id)
+    {
+        if (is_null($checkout_session_id)) {
+            throw new \InvalidArgumentException('non-nullable checkout_session_id cannot be null');
+        }
+        $this->container['checkout_session_id'] = $checkout_session_id;
+
+        return $this;
+    }
+
+    /**
+     * Gets payment_link_id
+     *
+     * @return string
+     */
+    public function getPaymentLinkId()
+    {
+        return $this->container['payment_link_id'];
+    }
+
+    /**
+     * Sets payment_link_id
+     *
+     * @param string $payment_link_id The payment link the sale came from; `null` when it did not come from one.
+     *
+     * @return self
+     */
+    public function setPaymentLinkId($payment_link_id)
+    {
+        if (is_null($payment_link_id)) {
+            throw new \InvalidArgumentException('non-nullable payment_link_id cannot be null');
+        }
+        $this->container['payment_link_id'] = $payment_link_id;
+
+        return $this;
+    }
+
+    /**
+     * Gets title
+     *
+     * @return string
+     */
+    public function getTitle()
+    {
+        return $this->container['title'];
+    }
+
+    /**
+     * Sets title
+     *
+     * @param string $title What was bought: the description of the charge or, without one, the name of its first item; `null` when it has neither.
+     *
+     * @return self
+     */
+    public function setTitle($title)
+    {
+        if (is_null($title)) {
+            throw new \InvalidArgumentException('non-nullable title cannot be null');
+        }
+        $this->container['title'] = $title;
+
+        return $this;
+    }
+
+    /**
+     * Gets customer
+     *
+     * @return \Selectwin\Model\GetCustomer200ResponseTransactionsInnerCustomer
+     */
+    public function getCustomer()
+    {
+        return $this->container['customer'];
+    }
+
+    /**
+     * Sets customer
+     *
+     * @param \Selectwin\Model\GetCustomer200ResponseTransactionsInnerCustomer $customer customer
+     *
+     * @return self
+     */
+    public function setCustomer($customer)
+    {
+        if (is_null($customer)) {
+            throw new \InvalidArgumentException('non-nullable customer cannot be null');
+        }
+        $this->container['customer'] = $customer;
+
+        return $this;
+    }
+
+    /**
+     * Gets items_summary
+     *
+     * @return \Selectwin\Model\GetCustomer200ResponseTransactionsInnerItemsSummary
+     */
+    public function getItemsSummary()
+    {
+        return $this->container['items_summary'];
+    }
+
+    /**
+     * Sets items_summary
+     *
+     * @param \Selectwin\Model\GetCustomer200ResponseTransactionsInnerItemsSummary $items_summary items_summary
+     *
+     * @return self
+     */
+    public function setItemsSummary($items_summary)
+    {
+        if (is_null($items_summary)) {
+            throw new \InvalidArgumentException('non-nullable items_summary cannot be null');
+        }
+        $this->container['items_summary'] = $items_summary;
 
         return $this;
     }

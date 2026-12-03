@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -36,6 +36,7 @@ use \Selectwin\ObjectSerializer;
  * CreateTransaction201ResponseBillingAddress Class Doc Comment
  *
  * @category Class
+ * @description The payer address.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -69,14 +70,14 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
         'state' => 'string',
         'postcode' => 'string',
         'country' => 'string',
-        'latitude' => '\Selectwin\Model\CreateTransaction201ResponseBillingAddressLatitude',
-        'longitude' => '\Selectwin\Model\CreateTransaction201ResponseBillingAddressLongitude',
+        'latitude' => 'string',
+        'longitude' => 'string',
         'line' => 'string',
         'line1' => 'string',
         'line2' => 'string',
         'line3' => 'string',
-        'updated_at' => 'string',
-        'created_at' => 'string'
+        'updated_at' => '\Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfUpdatedAt',
+        'created_at' => '\Selectwin\Model\GetSubAccountClosureRequest200ResponseCreatedAt'
     ];
 
     /**
@@ -486,7 +487,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets id
      *
-     * @param string $id id
+     * @param string $id Address id; `null` when the address was not saved.
      *
      * @return self
      */
@@ -513,7 +514,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets owner_id
      *
-     * @param string $owner_id owner_id
+     * @param string $owner_id Public id of the owner of the address.
      *
      * @return self
      */
@@ -540,7 +541,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets owner_type
      *
-     * @param string $owner_type owner_type
+     * @param string $owner_type Who owns the address (`customer`, `company`…).
      *
      * @return self
      */
@@ -567,7 +568,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets street
      *
-     * @param string $street street
+     * @param string $street Street name.
      *
      * @return self
      */
@@ -594,7 +595,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets number
      *
-     * @param string $number number
+     * @param string $number Street number.
      *
      * @return self
      */
@@ -621,7 +622,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets complement
      *
-     * @param string $complement complement
+     * @param string $complement Address line 2 (apartment, suite, block…).
      *
      * @return self
      */
@@ -648,7 +649,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets district
      *
-     * @param string $district district
+     * @param string $district District / neighbourhood.
      *
      * @return self
      */
@@ -675,7 +676,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets city
      *
-     * @param string $city city
+     * @param string $city City.
      *
      * @return self
      */
@@ -702,7 +703,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets state
      *
-     * @param string $state state
+     * @param string $state State (two-letter code).
      *
      * @return self
      */
@@ -729,7 +730,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets postcode
      *
-     * @param string $postcode postcode
+     * @param string $postcode Postal code (CEP), digits only.
      *
      * @return self
      */
@@ -756,7 +757,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets country
      *
-     * @param string $country country
+     * @param string $country Country code (ISO 3166-1).
      *
      * @return self
      */
@@ -773,7 +774,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Gets latitude
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseBillingAddressLatitude
+     * @return string
      */
     public function getLatitude()
     {
@@ -783,7 +784,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets latitude
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseBillingAddressLatitude $latitude latitude
+     * @param string $latitude Latitude; `null` when unknown.
      *
      * @return self
      */
@@ -800,7 +801,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Gets longitude
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseBillingAddressLongitude
+     * @return string
      */
     public function getLongitude()
     {
@@ -810,7 +811,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets longitude
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseBillingAddressLongitude $longitude longitude
+     * @param string $longitude Longitude; `null` when unknown.
      *
      * @return self
      */
@@ -837,7 +838,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets line
      *
-     * @param string $line line
+     * @param string $line The whole address in one line.
      *
      * @return self
      */
@@ -864,7 +865,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets line1
      *
-     * @param string $line1 line1
+     * @param string $line1 First line: street and number.
      *
      * @return self
      */
@@ -891,7 +892,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets line2
      *
-     * @param string $line2 line2
+     * @param string $line2 Second line: district.
      *
      * @return self
      */
@@ -918,7 +919,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets line3
      *
-     * @param string $line3 line3
+     * @param string $line3 Third line: city, state and postal code.
      *
      * @return self
      */
@@ -935,7 +936,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Gets updated_at
      *
-     * @return string
+     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfUpdatedAt
      */
     public function getUpdatedAt()
     {
@@ -945,7 +946,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfUpdatedAt $updated_at updated_at
      *
      * @return self
      */
@@ -962,7 +963,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Gets created_at
      *
-     * @return string
+     * @return \Selectwin\Model\GetSubAccountClosureRequest200ResponseCreatedAt
      */
     public function getCreatedAt()
     {
@@ -972,7 +973,7 @@ class CreateTransaction201ResponseBillingAddress implements ModelInterface, Arra
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param \Selectwin\Model\GetSubAccountClosureRequest200ResponseCreatedAt $created_at created_at
      *
      * @return self
      */

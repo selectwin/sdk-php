@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -36,6 +36,7 @@ use \Selectwin\ObjectSerializer;
  * ListProducts200ResponseDataInnerVariantsInnerPricing Class Doc Comment
  *
  * @category Class
+ * @description Price and billing model of the variant.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -58,26 +59,28 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
       * @var string[]
       */
     protected static $openAPITypes = [
-        'old_price' => 'int',
-        'unit_price' => 'int',
-        'cost_per_item' => 'int',
+        'old_price' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingOldPrice',
+        'unit_price' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingUnitPrice',
+        'cost_per_item' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingCostPerItem',
         'currency' => 'string',
         'schema' => 'string',
         'type' => 'string',
-        'days_trial' => 'int',
+        'days_trial' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingDaysTrial',
         'billing_type' => 'string',
         'billing_frequency' => 'string',
-        'billing_frequency_count' => 'int',
-        'billing_exact_day' => 'int',
-        'cycles' => 'int',
+        'billing_frequency_count' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingBillingFrequencyCount',
+        'billing_exact_day' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingBillingExactDay',
+        'cycles' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingCycles',
         'trial_interval' => 'string',
-        'trial_interval_count' => 'int',
+        'trial_interval_count' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTrialIntervalCount',
         'tiers_mode' => 'string',
-        'tiers' => 'mixed',
-        'transform_quantity' => 'mixed',
+        'tiers' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTiers',
+        'transform_quantity' => '\Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTransformQuantity',
         'usage_type' => 'string',
         'usage_aggregation' => 'string',
-        'meter_event_name' => 'string'
+        'meter_event_name' => 'string',
+        'renewal_shipping' => 'bool',
+        'renewal_method_discount' => 'bool'
     ];
 
     /**
@@ -107,7 +110,9 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
         'transform_quantity' => null,
         'usage_type' => null,
         'usage_aggregation' => null,
-        'meter_event_name' => null
+        'meter_event_name' => null,
+        'renewal_shipping' => null,
+        'renewal_method_discount' => null
     ];
 
     /**
@@ -131,11 +136,13 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
         'trial_interval' => false,
         'trial_interval_count' => false,
         'tiers_mode' => false,
-        'tiers' => true,
-        'transform_quantity' => true,
+        'tiers' => false,
+        'transform_quantity' => false,
         'usage_type' => false,
         'usage_aggregation' => false,
-        'meter_event_name' => false
+        'meter_event_name' => false,
+        'renewal_shipping' => false,
+        'renewal_method_discount' => false
     ];
 
     /**
@@ -243,7 +250,9 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
         'transform_quantity' => 'transformQuantity',
         'usage_type' => 'usageType',
         'usage_aggregation' => 'usageAggregation',
-        'meter_event_name' => 'meterEventName'
+        'meter_event_name' => 'meterEventName',
+        'renewal_shipping' => 'renewalShipping',
+        'renewal_method_discount' => 'renewalMethodDiscount'
     ];
 
     /**
@@ -271,7 +280,9 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
         'transform_quantity' => 'setTransformQuantity',
         'usage_type' => 'setUsageType',
         'usage_aggregation' => 'setUsageAggregation',
-        'meter_event_name' => 'setMeterEventName'
+        'meter_event_name' => 'setMeterEventName',
+        'renewal_shipping' => 'setRenewalShipping',
+        'renewal_method_discount' => 'setRenewalMethodDiscount'
     ];
 
     /**
@@ -299,7 +310,9 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
         'transform_quantity' => 'getTransformQuantity',
         'usage_type' => 'getUsageType',
         'usage_aggregation' => 'getUsageAggregation',
-        'meter_event_name' => 'getMeterEventName'
+        'meter_event_name' => 'getMeterEventName',
+        'renewal_shipping' => 'getRenewalShipping',
+        'renewal_method_discount' => 'getRenewalMethodDiscount'
     ];
 
     /**
@@ -411,6 +424,8 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
         $this->setIfExists('usage_type', $data ?? [], null);
         $this->setIfExists('usage_aggregation', $data ?? [], null);
         $this->setIfExists('meter_event_name', $data ?? [], null);
+        $this->setIfExists('renewal_shipping', $data ?? [], null);
+        $this->setIfExists('renewal_method_discount', $data ?? [], null);
     }
 
     /**
@@ -512,6 +527,12 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
         if ($this->container['meter_event_name'] === null) {
             $invalidProperties[] = "'meter_event_name' can't be null";
         }
+        if ($this->container['renewal_shipping'] === null) {
+            $invalidProperties[] = "'renewal_shipping' can't be null";
+        }
+        if ($this->container['renewal_method_discount'] === null) {
+            $invalidProperties[] = "'renewal_method_discount' can't be null";
+        }
         return $invalidProperties;
     }
 
@@ -530,7 +551,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets old_price
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingOldPrice
      */
     public function getOldPrice()
     {
@@ -540,7 +561,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets old_price
      *
-     * @param int $old_price old_price
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingOldPrice $old_price old_price
      *
      * @return self
      */
@@ -557,7 +578,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets unit_price
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingUnitPrice
      */
     public function getUnitPrice()
     {
@@ -567,7 +588,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets unit_price
      *
-     * @param int $unit_price unit_price
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingUnitPrice $unit_price unit_price
      *
      * @return self
      */
@@ -584,7 +605,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets cost_per_item
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingCostPerItem
      */
     public function getCostPerItem()
     {
@@ -594,7 +615,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets cost_per_item
      *
-     * @param int $cost_per_item cost_per_item
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingCostPerItem $cost_per_item cost_per_item
      *
      * @return self
      */
@@ -621,7 +642,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets currency
      *
-     * @param string $currency currency
+     * @param string $currency Currency (ISO 4217).
      *
      * @return self
      */
@@ -648,7 +669,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets schema
      *
-     * @param string $schema schema
+     * @param string $schema How the price is computed: `unit`, `tiered` or `package`.
      *
      * @return self
      */
@@ -685,7 +706,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets type
      *
-     * @param string $type type
+     * @param string $type `oneTime` (a sale) or `recurring` (a subscription plan).
      *
      * @return self
      */
@@ -712,7 +733,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets days_trial
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingDaysTrial
      */
     public function getDaysTrial()
     {
@@ -722,7 +743,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets days_trial
      *
-     * @param int $days_trial days_trial
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingDaysTrial $days_trial days_trial
      *
      * @return self
      */
@@ -749,7 +770,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets billing_type
      *
-     * @param string $billing_type billing_type
+     * @param string $billing_type When a cycle is charged: `prepaid`, `postpaid` or `exactday`; `null` for one-time.
      *
      * @return self
      */
@@ -776,7 +797,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets billing_frequency
      *
-     * @param string $billing_frequency billing_frequency
+     * @param string $billing_frequency Billing interval unit; `null` for one-time.
      *
      * @return self
      */
@@ -793,7 +814,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets billing_frequency_count
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingBillingFrequencyCount
      */
     public function getBillingFrequencyCount()
     {
@@ -803,7 +824,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets billing_frequency_count
      *
-     * @param int $billing_frequency_count billing_frequency_count
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingBillingFrequencyCount $billing_frequency_count billing_frequency_count
      *
      * @return self
      */
@@ -820,7 +841,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets billing_exact_day
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingBillingExactDay
      */
     public function getBillingExactDay()
     {
@@ -830,7 +851,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets billing_exact_day
      *
-     * @param int $billing_exact_day billing_exact_day
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingBillingExactDay $billing_exact_day billing_exact_day
      *
      * @return self
      */
@@ -847,7 +868,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets cycles
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingCycles
      */
     public function getCycles()
     {
@@ -857,7 +878,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets cycles
      *
-     * @param int $cycles cycles
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingCycles $cycles cycles
      *
      * @return self
      */
@@ -884,7 +905,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets trial_interval
      *
-     * @param string $trial_interval trial_interval
+     * @param string $trial_interval Unit of the trial length; `null` when none.
      *
      * @return self
      */
@@ -901,7 +922,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets trial_interval_count
      *
-     * @return int
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTrialIntervalCount
      */
     public function getTrialIntervalCount()
     {
@@ -911,7 +932,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets trial_interval_count
      *
-     * @param int $trial_interval_count trial_interval_count
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTrialIntervalCount $trial_interval_count trial_interval_count
      *
      * @return self
      */
@@ -938,7 +959,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets tiers_mode
      *
-     * @param string $tiers_mode tiers_mode
+     * @param string $tiers_mode `graduated` or `volume`; `null` unless `tiered`.
      *
      * @return self
      */
@@ -955,7 +976,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets tiers
      *
-     * @return mixed|null
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTiers|null
      */
     public function getTiers()
     {
@@ -965,21 +986,14 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets tiers
      *
-     * @param mixed|null $tiers tiers
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTiers|null $tiers tiers
      *
      * @return self
      */
     public function setTiers($tiers)
     {
         if (is_null($tiers)) {
-            array_push($this->openAPINullablesSetToNull, 'tiers');
-        } else {
-            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
-            $index = array_search('tiers', $nullablesSetToNull);
-            if ($index !== FALSE) {
-                unset($nullablesSetToNull[$index]);
-                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
-            }
+            throw new \InvalidArgumentException('non-nullable tiers cannot be null');
         }
         $this->container['tiers'] = $tiers;
 
@@ -989,7 +1003,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Gets transform_quantity
      *
-     * @return mixed|null
+     * @return \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTransformQuantity|null
      */
     public function getTransformQuantity()
     {
@@ -999,21 +1013,14 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets transform_quantity
      *
-     * @param mixed|null $transform_quantity transform_quantity
+     * @param \Selectwin\Model\ListProducts200ResponseDataInnerVariantsInnerPricingTransformQuantity|null $transform_quantity transform_quantity
      *
      * @return self
      */
     public function setTransformQuantity($transform_quantity)
     {
         if (is_null($transform_quantity)) {
-            array_push($this->openAPINullablesSetToNull, 'transform_quantity');
-        } else {
-            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
-            $index = array_search('transform_quantity', $nullablesSetToNull);
-            if ($index !== FALSE) {
-                unset($nullablesSetToNull[$index]);
-                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
-            }
+            throw new \InvalidArgumentException('non-nullable transform_quantity cannot be null');
         }
         $this->container['transform_quantity'] = $transform_quantity;
 
@@ -1033,7 +1040,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets usage_type
      *
-     * @param string $usage_type usage_type
+     * @param string $usage_type `licensed` or `metered`.
      *
      * @return self
      */
@@ -1060,7 +1067,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets usage_aggregation
      *
-     * @param string $usage_aggregation usage_aggregation
+     * @param string $usage_aggregation How usage is aggregated; `null` unless `metered`.
      *
      * @return self
      */
@@ -1087,7 +1094,7 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
     /**
      * Sets meter_event_name
      *
-     * @param string $meter_event_name meter_event_name
+     * @param string $meter_event_name Name of the usage meter; `null` unless `metered`.
      *
      * @return self
      */
@@ -1097,6 +1104,60 @@ class ListProducts200ResponseDataInnerVariantsInnerPricing implements ModelInter
             throw new \InvalidArgumentException('non-nullable meter_event_name cannot be null');
         }
         $this->container['meter_event_name'] = $meter_event_name;
+
+        return $this;
+    }
+
+    /**
+     * Gets renewal_shipping
+     *
+     * @return bool
+     */
+    public function getRenewalShipping()
+    {
+        return $this->container['renewal_shipping'];
+    }
+
+    /**
+     * Sets renewal_shipping
+     *
+     * @param bool $renewal_shipping Recurring plans: whether the shipping quoted at the checkout is charged on every renewal.
+     *
+     * @return self
+     */
+    public function setRenewalShipping($renewal_shipping)
+    {
+        if (is_null($renewal_shipping)) {
+            throw new \InvalidArgumentException('non-nullable renewal_shipping cannot be null');
+        }
+        $this->container['renewal_shipping'] = $renewal_shipping;
+
+        return $this;
+    }
+
+    /**
+     * Gets renewal_method_discount
+     *
+     * @return bool
+     */
+    public function getRenewalMethodDiscount()
+    {
+        return $this->container['renewal_method_discount'];
+    }
+
+    /**
+     * Sets renewal_method_discount
+     *
+     * @param bool $renewal_method_discount Recurring plans: whether the payment-method discount of the checkout extends to the renewals.
+     *
+     * @return self
+     */
+    public function setRenewalMethodDiscount($renewal_method_discount)
+    {
+        if (is_null($renewal_method_discount)) {
+            throw new \InvalidArgumentException('non-nullable renewal_method_discount cannot be null');
+        }
+        $this->container['renewal_method_discount'] = $renewal_method_discount;
 
         return $this;
     }

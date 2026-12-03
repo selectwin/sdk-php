@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -66,17 +66,20 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         'current_cycle' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerCurrentCycle',
         'customer' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerCustomer',
         'billing' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerBilling',
+        'canceled_at' => 'string',
+        'cancellation' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerCancellation',
         'discount' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscount',
-        'discounts' => 'mixed[]',
+        'discounts' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscounts',
+        'renewal_terms' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerRenewalTerms',
         'shippable' => 'bool',
-        'shipping' => 'array<string,mixed>',
+        'shipping' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerShipping',
         'spplited' => 'bool',
-        'splits' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerSplitsInner[]',
+        'splits' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerSplits',
         'items' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInner[]',
         'callback' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerCallback',
-        'geolocation' => 'array<string,mixed>',
+        'geolocation' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerGeolocation',
         'external_reference' => 'string',
-        'metadata' => 'array<string,mixed>',
+        'metadata' => '\Selectwin\Model\ListCustomers200ResponseDataInnerMetadata',
         'updated_at' => 'string',
         'created_at' => 'string',
         'merchant' => '\Selectwin\Model\ListCustomers200ResponseDataInnerMerchant',
@@ -99,8 +102,11 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         'current_cycle' => null,
         'customer' => null,
         'billing' => null,
+        'canceled_at' => null,
+        'cancellation' => null,
         'discount' => null,
         'discounts' => null,
+        'renewal_terms' => null,
         'shippable' => null,
         'shipping' => null,
         'spplited' => null,
@@ -130,8 +136,11 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         'current_cycle' => false,
         'customer' => false,
         'billing' => false,
+        'canceled_at' => false,
+        'cancellation' => false,
         'discount' => false,
         'discounts' => false,
+        'renewal_terms' => false,
         'shippable' => false,
         'shipping' => false,
         'spplited' => false,
@@ -241,8 +250,11 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         'current_cycle' => 'currentCycle',
         'customer' => 'customer',
         'billing' => 'billing',
+        'canceled_at' => 'canceledAt',
+        'cancellation' => 'cancellation',
         'discount' => 'discount',
         'discounts' => 'discounts',
+        'renewal_terms' => 'renewalTerms',
         'shippable' => 'shippable',
         'shipping' => 'shipping',
         'spplited' => 'spplited',
@@ -272,8 +284,11 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         'current_cycle' => 'setCurrentCycle',
         'customer' => 'setCustomer',
         'billing' => 'setBilling',
+        'canceled_at' => 'setCanceledAt',
+        'cancellation' => 'setCancellation',
         'discount' => 'setDiscount',
         'discounts' => 'setDiscounts',
+        'renewal_terms' => 'setRenewalTerms',
         'shippable' => 'setShippable',
         'shipping' => 'setShipping',
         'spplited' => 'setSpplited',
@@ -303,8 +318,11 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         'current_cycle' => 'getCurrentCycle',
         'customer' => 'getCustomer',
         'billing' => 'getBilling',
+        'canceled_at' => 'getCanceledAt',
+        'cancellation' => 'getCancellation',
         'discount' => 'getDiscount',
         'discounts' => 'getDiscounts',
+        'renewal_terms' => 'getRenewalTerms',
         'shippable' => 'getShippable',
         'shipping' => 'getShipping',
         'spplited' => 'getSpplited',
@@ -410,8 +428,11 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         $this->setIfExists('current_cycle', $data ?? [], null);
         $this->setIfExists('customer', $data ?? [], null);
         $this->setIfExists('billing', $data ?? [], null);
+        $this->setIfExists('canceled_at', $data ?? [], null);
+        $this->setIfExists('cancellation', $data ?? [], null);
         $this->setIfExists('discount', $data ?? [], null);
         $this->setIfExists('discounts', $data ?? [], null);
+        $this->setIfExists('renewal_terms', $data ?? [], null);
         $this->setIfExists('shippable', $data ?? [], null);
         $this->setIfExists('shipping', $data ?? [], null);
         $this->setIfExists('spplited', $data ?? [], null);
@@ -491,11 +512,20 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
         if ($this->container['billing'] === null) {
             $invalidProperties[] = "'billing' can't be null";
         }
+        if ($this->container['canceled_at'] === null) {
+            $invalidProperties[] = "'canceled_at' can't be null";
+        }
+        if ($this->container['cancellation'] === null) {
+            $invalidProperties[] = "'cancellation' can't be null";
+        }
         if ($this->container['discount'] === null) {
             $invalidProperties[] = "'discount' can't be null";
         }
         if ($this->container['discounts'] === null) {
             $invalidProperties[] = "'discounts' can't be null";
+        }
+        if ($this->container['renewal_terms'] === null) {
+            $invalidProperties[] = "'renewal_terms' can't be null";
         }
         if ($this->container['shippable'] === null) {
             $invalidProperties[] = "'shippable' can't be null";
@@ -590,7 +620,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets status
      *
-     * @param string $status status
+     * @param string $status Status: `active`, `trialing`, `pending`, `paused`, `pastdue`, `unpaid` or `canceled`.
      *
      * @return self
      */
@@ -627,7 +657,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets currency
      *
-     * @param string $currency currency
+     * @param string $currency Currency (ISO 4217).
      *
      * @return self
      */
@@ -654,7 +684,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets method
      *
-     * @param string $method method
+     * @param string $method How the cycles are charged: `credit`, `pix` or `billet`.
      *
      * @return self
      */
@@ -681,7 +711,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets type
      *
-     * @param string $type type
+     * @param string $type Subscription type: `prepaid` (each period is charged at its start) or `postpaid` (each period is charged at its end); old subscriptions may show `exactday`.
      *
      * @return self
      */
@@ -777,6 +807,60 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     }
 
     /**
+     * Gets canceled_at
+     *
+     * @return string
+     */
+    public function getCanceledAt()
+    {
+        return $this->container['canceled_at'];
+    }
+
+    /**
+     * Sets canceled_at
+     *
+     * @param string $canceled_at When the subscription was terminated; `null` while it is alive.
+     *
+     * @return self
+     */
+    public function setCanceledAt($canceled_at)
+    {
+        if (is_null($canceled_at)) {
+            throw new \InvalidArgumentException('non-nullable canceled_at cannot be null');
+        }
+        $this->container['canceled_at'] = $canceled_at;
+
+        return $this;
+    }
+
+    /**
+     * Gets cancellation
+     *
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerCancellation
+     */
+    public function getCancellation()
+    {
+        return $this->container['cancellation'];
+    }
+
+    /**
+     * Sets cancellation
+     *
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerCancellation $cancellation cancellation
+     *
+     * @return self
+     */
+    public function setCancellation($cancellation)
+    {
+        if (is_null($cancellation)) {
+            throw new \InvalidArgumentException('non-nullable cancellation cannot be null');
+        }
+        $this->container['cancellation'] = $cancellation;
+
+        return $this;
+    }
+
+    /**
      * Gets discount
      *
      * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscount
@@ -806,7 +890,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Gets discounts
      *
-     * @return mixed[]
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscounts
      */
     public function getDiscounts()
     {
@@ -816,7 +900,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets discounts
      *
-     * @param mixed[] $discounts discounts
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscounts $discounts discounts
      *
      * @return self
      */
@@ -826,6 +910,33 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
             throw new \InvalidArgumentException('non-nullable discounts cannot be null');
         }
         $this->container['discounts'] = $discounts;
+
+        return $this;
+    }
+
+    /**
+     * Gets renewal_terms
+     *
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerRenewalTerms
+     */
+    public function getRenewalTerms()
+    {
+        return $this->container['renewal_terms'];
+    }
+
+    /**
+     * Sets renewal_terms
+     *
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerRenewalTerms $renewal_terms renewal_terms
+     *
+     * @return self
+     */
+    public function setRenewalTerms($renewal_terms)
+    {
+        if (is_null($renewal_terms)) {
+            throw new \InvalidArgumentException('non-nullable renewal_terms cannot be null');
+        }
+        $this->container['renewal_terms'] = $renewal_terms;
 
         return $this;
     }
@@ -843,7 +954,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets shippable
      *
-     * @param bool $shippable shippable
+     * @param bool $shippable Whether the subscription has physical items to ship.
      *
      * @return self
      */
@@ -860,7 +971,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Gets shipping
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerShipping
      */
     public function getShipping()
     {
@@ -870,7 +981,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets shipping
      *
-     * @param array<string,mixed> $shipping shipping
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerShipping $shipping shipping
      *
      * @return self
      */
@@ -897,7 +1008,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets spplited
      *
-     * @param bool $spplited spplited
+     * @param bool $spplited Whether the cycle charges are split with other accounts (see `splits`). The name keeps its historical spelling.
      *
      * @return self
      */
@@ -914,7 +1025,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Gets splits
      *
-     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerSplitsInner[]
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerSplits
      */
     public function getSplits()
     {
@@ -924,7 +1035,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets splits
      *
-     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerSplitsInner[] $splits splits
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerSplits $splits splits
      *
      * @return self
      */
@@ -951,7 +1062,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets items
      *
-     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInner[] $items items
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInner[] $items The line items.
      *
      * @return self
      */
@@ -995,7 +1106,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Gets geolocation
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerGeolocation
      */
     public function getGeolocation()
     {
@@ -1005,7 +1116,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets geolocation
      *
-     * @param array<string,mixed> $geolocation geolocation
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerGeolocation $geolocation geolocation
      *
      * @return self
      */
@@ -1032,7 +1143,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets external_reference
      *
-     * @param string $external_reference external_reference
+     * @param string $external_reference Your own identifier for the subscription; `null` when none.
      *
      * @return self
      */
@@ -1049,7 +1160,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Gets metadata
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\ListCustomers200ResponseDataInnerMetadata
      */
     public function getMetadata()
     {
@@ -1059,7 +1170,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets metadata
      *
-     * @param array<string,mixed> $metadata metadata
+     * @param \Selectwin\Model\ListCustomers200ResponseDataInnerMetadata $metadata metadata
      *
      * @return self
      */
@@ -1086,7 +1197,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param string $updated_at When the resource was last updated (ISO 8601, UTC).
      *
      * @return self
      */
@@ -1113,7 +1224,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */
@@ -1167,7 +1278,7 @@ class GetCustomer200ResponseSubscriptionsInner implements ModelInterface, ArrayA
     /**
      * Sets _links
      *
-     * @param array<string,\Selectwin\Model\ListCustomers200ResponseDataInnerLinksValue>|null $_links _links
+     * @param array<string,\Selectwin\Model\ListCustomers200ResponseDataInnerLinksValue>|null $_links Links to related operations, keyed by action (`self`, `create`, `update`, `delete`, `list`…).
      *
      * @return self
      */

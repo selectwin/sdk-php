@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -62,20 +62,24 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'id' => 'string',
         'url' => 'string',
         'status' => 'string',
+        'abandon_reason' => 'string',
         'ambient' => 'string',
         'source' => 'string',
         'currency' => 'string',
         'line_items' => '\Selectwin\Model\CreateCheckoutSession201ResponseLineItemsInner[]',
         'totals' => '\Selectwin\Model\CreateCheckoutSession201ResponseTotals',
         'coupons' => '\Selectwin\Model\CreateCheckoutSession201ResponseCouponsInner[]',
-        'customer' => 'array<string,mixed>',
-        'address' => 'array<string,mixed>',
-        'payment_methods' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]',
+        'customer' => '\Selectwin\Model\CreateCheckoutSession201ResponseCustomer',
+        'address' => '\Selectwin\Model\CreateCheckoutSession201ResponseAddress',
+        'payment_methods' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]',
         'payment_selection' => '\Selectwin\Model\CreateCheckoutSession201ResponsePaymentSelection',
+        'installments' => '\Selectwin\Model\CreateCheckoutSession201ResponseInstallments',
         'redirect_urls' => '\Selectwin\Model\CreateCheckoutSession201ResponseRedirectUrls',
-        'utm' => 'array<string,mixed>',
-        'metadata' => 'array<string,mixed>',
-        'custom_inputs' => 'string',
+        'utm' => '\Selectwin\Model\CreateCheckoutSession201ResponseUtm',
+        'cookies' => '\Selectwin\Model\CreateCheckoutSession201ResponseCookies',
+        'metadata' => '\Selectwin\Model\ListCustomers200ResponseDataInnerMetadata',
+        'custom_inputs' => 'Null',
+        'custom_fields' => '\Selectwin\Model\CreateCheckoutSession201ResponseCustomFields',
         'integration_type' => 'string',
         'integration_id' => 'string',
         'external_transaction_id' => 'string',
@@ -98,6 +102,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'id' => null,
         'url' => null,
         'status' => null,
+        'abandon_reason' => null,
         'ambient' => null,
         'source' => null,
         'currency' => null,
@@ -108,10 +113,13 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'address' => null,
         'payment_methods' => null,
         'payment_selection' => null,
+        'installments' => null,
         'redirect_urls' => null,
         'utm' => null,
+        'cookies' => null,
         'metadata' => null,
         'custom_inputs' => null,
+        'custom_fields' => null,
         'integration_type' => null,
         'integration_id' => null,
         'external_transaction_id' => null,
@@ -132,6 +140,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'id' => false,
         'url' => false,
         'status' => false,
+        'abandon_reason' => false,
         'ambient' => false,
         'source' => false,
         'currency' => false,
@@ -142,10 +151,13 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'address' => false,
         'payment_methods' => false,
         'payment_selection' => false,
+        'installments' => false,
         'redirect_urls' => false,
         'utm' => false,
+        'cookies' => false,
         'metadata' => false,
         'custom_inputs' => false,
+        'custom_fields' => false,
         'integration_type' => false,
         'integration_id' => false,
         'external_transaction_id' => false,
@@ -246,6 +258,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'id' => 'id',
         'url' => 'url',
         'status' => 'status',
+        'abandon_reason' => 'abandonReason',
         'ambient' => 'ambient',
         'source' => 'source',
         'currency' => 'currency',
@@ -256,10 +269,13 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'address' => 'address',
         'payment_methods' => 'paymentMethods',
         'payment_selection' => 'paymentSelection',
+        'installments' => 'installments',
         'redirect_urls' => 'redirectUrls',
         'utm' => 'utm',
+        'cookies' => 'cookies',
         'metadata' => 'metadata',
         'custom_inputs' => 'customInputs',
+        'custom_fields' => 'customFields',
         'integration_type' => 'integrationType',
         'integration_id' => 'integrationId',
         'external_transaction_id' => 'externalTransactionId',
@@ -280,6 +296,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'id' => 'setId',
         'url' => 'setUrl',
         'status' => 'setStatus',
+        'abandon_reason' => 'setAbandonReason',
         'ambient' => 'setAmbient',
         'source' => 'setSource',
         'currency' => 'setCurrency',
@@ -290,10 +307,13 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'address' => 'setAddress',
         'payment_methods' => 'setPaymentMethods',
         'payment_selection' => 'setPaymentSelection',
+        'installments' => 'setInstallments',
         'redirect_urls' => 'setRedirectUrls',
         'utm' => 'setUtm',
+        'cookies' => 'setCookies',
         'metadata' => 'setMetadata',
         'custom_inputs' => 'setCustomInputs',
+        'custom_fields' => 'setCustomFields',
         'integration_type' => 'setIntegrationType',
         'integration_id' => 'setIntegrationId',
         'external_transaction_id' => 'setExternalTransactionId',
@@ -314,6 +334,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'id' => 'getId',
         'url' => 'getUrl',
         'status' => 'getStatus',
+        'abandon_reason' => 'getAbandonReason',
         'ambient' => 'getAmbient',
         'source' => 'getSource',
         'currency' => 'getCurrency',
@@ -324,10 +345,13 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         'address' => 'getAddress',
         'payment_methods' => 'getPaymentMethods',
         'payment_selection' => 'getPaymentSelection',
+        'installments' => 'getInstallments',
         'redirect_urls' => 'getRedirectUrls',
         'utm' => 'getUtm',
+        'cookies' => 'getCookies',
         'metadata' => 'getMetadata',
         'custom_inputs' => 'getCustomInputs',
+        'custom_fields' => 'getCustomFields',
         'integration_type' => 'getIntegrationType',
         'integration_id' => 'getIntegrationId',
         'external_transaction_id' => 'getExternalTransactionId',
@@ -386,7 +410,6 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     public const STATUS_ABANDONED = 'abandoned';
     public const STATUS_EXPIRED = 'expired';
     public const CURRENCY_BRL = 'BRL';
-    public const CUSTOM_INPUTS_NULL = 'null';
 
     /**
      * Gets allowable values of the enum
@@ -429,18 +452,6 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     }
 
     /**
-     * Gets allowable values of the enum
-     *
-     * @return string[]
-     */
-    public function getCustomInputsAllowableValues()
-    {
-        return [
-            self::CUSTOM_INPUTS_NULL,
-        ];
-    }
-
-    /**
      * Associative array for storing property values
      *
      * @var mixed[]
@@ -459,6 +470,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         $this->setIfExists('id', $data ?? [], null);
         $this->setIfExists('url', $data ?? [], null);
         $this->setIfExists('status', $data ?? [], null);
+        $this->setIfExists('abandon_reason', $data ?? [], null);
         $this->setIfExists('ambient', $data ?? [], null);
         $this->setIfExists('source', $data ?? [], null);
         $this->setIfExists('currency', $data ?? [], null);
@@ -469,10 +481,13 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         $this->setIfExists('address', $data ?? [], null);
         $this->setIfExists('payment_methods', $data ?? [], null);
         $this->setIfExists('payment_selection', $data ?? [], null);
+        $this->setIfExists('installments', $data ?? [], null);
         $this->setIfExists('redirect_urls', $data ?? [], null);
         $this->setIfExists('utm', $data ?? [], null);
+        $this->setIfExists('cookies', $data ?? [], null);
         $this->setIfExists('metadata', $data ?? [], null);
         $this->setIfExists('custom_inputs', $data ?? [], null);
+        $this->setIfExists('custom_fields', $data ?? [], null);
         $this->setIfExists('integration_type', $data ?? [], null);
         $this->setIfExists('integration_id', $data ?? [], null);
         $this->setIfExists('external_transaction_id', $data ?? [], null);
@@ -544,6 +559,9 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
             );
         }
 
+        if ($this->container['abandon_reason'] === null) {
+            $invalidProperties[] = "'abandon_reason' can't be null";
+        }
         if ($this->container['ambient'] === null) {
             $invalidProperties[] = "'ambient' can't be null";
         }
@@ -583,11 +601,17 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         if ($this->container['payment_selection'] === null) {
             $invalidProperties[] = "'payment_selection' can't be null";
         }
+        if ($this->container['installments'] === null) {
+            $invalidProperties[] = "'installments' can't be null";
+        }
         if ($this->container['redirect_urls'] === null) {
             $invalidProperties[] = "'redirect_urls' can't be null";
         }
         if ($this->container['utm'] === null) {
             $invalidProperties[] = "'utm' can't be null";
+        }
+        if ($this->container['cookies'] === null) {
+            $invalidProperties[] = "'cookies' can't be null";
         }
         if ($this->container['metadata'] === null) {
             $invalidProperties[] = "'metadata' can't be null";
@@ -595,15 +619,9 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         if ($this->container['custom_inputs'] === null) {
             $invalidProperties[] = "'custom_inputs' can't be null";
         }
-        $allowedValues = $this->getCustomInputsAllowableValues();
-        if (!is_null($this->container['custom_inputs']) && !in_array($this->container['custom_inputs'], $allowedValues, true)) {
-            $invalidProperties[] = sprintf(
-                "invalid value '%s' for 'custom_inputs', must be one of '%s'",
-                $this->container['custom_inputs'],
-                implode("', '", $allowedValues)
-            );
+        if ($this->container['custom_fields'] === null) {
+            $invalidProperties[] = "'custom_fields' can't be null";
         }
-
         if ($this->container['integration_type'] === null) {
             $invalidProperties[] = "'integration_type' can't be null";
         }
@@ -656,7 +674,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets object
      *
-     * @param string $object object
+     * @param string $object Always `checkout.session`.
      *
      * @return self
      */
@@ -725,7 +743,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets url
      *
-     * @param string $url url
+     * @param string $url URL of the hosted checkout of this session; `null` when none.
      *
      * @return self
      */
@@ -752,7 +770,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets status
      *
-     * @param string $status status
+     * @param string $status `active` (the buyer is in the checkout), `completed` (paid), `cancelled`, `abandoned` or `expired`.
      *
      * @return self
      */
@@ -777,6 +795,33 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     }
 
     /**
+     * Gets abandon_reason
+     *
+     * @return string
+     */
+    public function getAbandonReason()
+    {
+        return $this->container['abandon_reason'];
+    }
+
+    /**
+     * Sets abandon_reason
+     *
+     * @param string $abandon_reason Why the buyer left, once the session was abandoned: `early_bounce`, `tab_closed`, `form_friction`, `payment_invalid_card`, `payment_abandoned` or `distracted_inactive`; `null` otherwise or when it could not be told.
+     *
+     * @return self
+     */
+    public function setAbandonReason($abandon_reason)
+    {
+        if (is_null($abandon_reason)) {
+            throw new \InvalidArgumentException('non-nullable abandon_reason cannot be null');
+        }
+        $this->container['abandon_reason'] = $abandon_reason;
+
+        return $this;
+    }
+
+    /**
      * Gets ambient
      *
      * @return string
@@ -789,7 +834,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets ambient
      *
-     * @param string $ambient ambient
+     * @param string $ambient Environment: `live` or `sandbox`.
      *
      * @return self
      */
@@ -816,7 +861,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets source
      *
-     * @param string $source source
+     * @param string $source Where the session came from; `null` when unknown.
      *
      * @return self
      */
@@ -843,7 +888,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets currency
      *
-     * @param string $currency currency
+     * @param string $currency Always `BRL`.
      *
      * @return self
      */
@@ -880,7 +925,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets line_items
      *
-     * @param \Selectwin\Model\CreateCheckoutSession201ResponseLineItemsInner[] $line_items line_items
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseLineItemsInner[] $line_items The cart.
      *
      * @return self
      */
@@ -934,7 +979,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets coupons
      *
-     * @param \Selectwin\Model\CreateCheckoutSession201ResponseCouponsInner[] $coupons coupons
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseCouponsInner[] $coupons Coupons applied.
      *
      * @return self
      */
@@ -951,7 +996,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Gets customer
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\CreateCheckoutSession201ResponseCustomer
      */
     public function getCustomer()
     {
@@ -961,7 +1006,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets customer
      *
-     * @param array<string,mixed> $customer customer
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseCustomer $customer customer
      *
      * @return self
      */
@@ -978,7 +1023,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Gets address
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\CreateCheckoutSession201ResponseAddress
      */
     public function getAddress()
     {
@@ -988,7 +1033,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets address
      *
-     * @param array<string,mixed> $address address
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseAddress $address address
      *
      * @return self
      */
@@ -1005,7 +1050,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Gets payment_methods
      *
-     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]
      */
     public function getPaymentMethods()
     {
@@ -1015,7 +1060,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets payment_methods
      *
-     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[] $payment_methods payment_methods
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[] $payment_methods Payment methods offered.
      *
      * @return self
      */
@@ -1057,6 +1102,33 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     }
 
     /**
+     * Gets installments
+     *
+     * @return \Selectwin\Model\CreateCheckoutSession201ResponseInstallments
+     */
+    public function getInstallments()
+    {
+        return $this->container['installments'];
+    }
+
+    /**
+     * Sets installments
+     *
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseInstallments $installments installments
+     *
+     * @return self
+     */
+    public function setInstallments($installments)
+    {
+        if (is_null($installments)) {
+            throw new \InvalidArgumentException('non-nullable installments cannot be null');
+        }
+        $this->container['installments'] = $installments;
+
+        return $this;
+    }
+
+    /**
      * Gets redirect_urls
      *
      * @return \Selectwin\Model\CreateCheckoutSession201ResponseRedirectUrls
@@ -1086,7 +1158,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Gets utm
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\CreateCheckoutSession201ResponseUtm
      */
     public function getUtm()
     {
@@ -1096,7 +1168,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets utm
      *
-     * @param array<string,mixed> $utm utm
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseUtm $utm utm
      *
      * @return self
      */
@@ -1111,9 +1183,36 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     }
 
     /**
+     * Gets cookies
+     *
+     * @return \Selectwin\Model\CreateCheckoutSession201ResponseCookies
+     */
+    public function getCookies()
+    {
+        return $this->container['cookies'];
+    }
+
+    /**
+     * Sets cookies
+     *
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseCookies $cookies cookies
+     *
+     * @return self
+     */
+    public function setCookies($cookies)
+    {
+        if (is_null($cookies)) {
+            throw new \InvalidArgumentException('non-nullable cookies cannot be null');
+        }
+        $this->container['cookies'] = $cookies;
+
+        return $this;
+    }
+
+    /**
      * Gets metadata
      *
-     * @return array<string,mixed>
+     * @return \Selectwin\Model\ListCustomers200ResponseDataInnerMetadata
      */
     public function getMetadata()
     {
@@ -1123,7 +1222,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets metadata
      *
-     * @param array<string,mixed> $metadata metadata
+     * @param \Selectwin\Model\ListCustomers200ResponseDataInnerMetadata $metadata metadata
      *
      * @return self
      */
@@ -1140,7 +1239,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Gets custom_inputs
      *
-     * @return string
+     * @return Null
      */
     public function getCustomInputs()
     {
@@ -1150,7 +1249,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets custom_inputs
      *
-     * @param string $custom_inputs custom_inputs
+     * @param Null $custom_inputs Always `null`.
      *
      * @return self
      */
@@ -1159,17 +1258,34 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
         if (is_null($custom_inputs)) {
             throw new \InvalidArgumentException('non-nullable custom_inputs cannot be null');
         }
-        $allowedValues = $this->getCustomInputsAllowableValues();
-        if (!in_array($custom_inputs, $allowedValues, true)) {
-            throw new \InvalidArgumentException(
-                sprintf(
-                    "Invalid value '%s' for 'custom_inputs', must be one of '%s'",
-                    $custom_inputs,
-                    implode("', '", $allowedValues)
-                )
-            );
-        }
         $this->container['custom_inputs'] = $custom_inputs;
+
+        return $this;
+    }
+
+    /**
+     * Gets custom_fields
+     *
+     * @return \Selectwin\Model\CreateCheckoutSession201ResponseCustomFields
+     */
+    public function getCustomFields()
+    {
+        return $this->container['custom_fields'];
+    }
+
+    /**
+     * Sets custom_fields
+     *
+     * @param \Selectwin\Model\CreateCheckoutSession201ResponseCustomFields $custom_fields custom_fields
+     *
+     * @return self
+     */
+    public function setCustomFields($custom_fields)
+    {
+        if (is_null($custom_fields)) {
+            throw new \InvalidArgumentException('non-nullable custom_fields cannot be null');
+        }
+        $this->container['custom_fields'] = $custom_fields;
 
         return $this;
     }
@@ -1187,7 +1303,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets integration_type
      *
-     * @param string $integration_type integration_type
+     * @param string $integration_type Type of the integration the session belongs to; `null` when none.
      *
      * @return self
      */
@@ -1214,7 +1330,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets integration_id
      *
-     * @param string $integration_id integration_id
+     * @param string $integration_id Public id of that integration; `null` when none.
      *
      * @return self
      */
@@ -1241,7 +1357,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets external_transaction_id
      *
-     * @param string $external_transaction_id external_transaction_id
+     * @param string $external_transaction_id Your own order id; `null` when none.
      *
      * @return self
      */
@@ -1268,7 +1384,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets first_initialization
      *
-     * @param bool $first_initialization first_initialization
+     * @param bool $first_initialization Whether this is the first time the session was initialized.
      *
      * @return self
      */
@@ -1295,7 +1411,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets online
      *
-     * @param bool $online online
+     * @param bool $online Whether the buyer is in the checkout right now (a fresh signal from the page).
      *
      * @return self
      */
@@ -1322,7 +1438,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets expires_at
      *
-     * @param string $expires_at expires_at
+     * @param string $expires_at When the session expires.
      *
      * @return self
      */
@@ -1349,7 +1465,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */
@@ -1376,7 +1492,7 @@ class CreateCheckoutSession201Response implements ModelInterface, ArrayAccess, \
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param string $updated_at When the resource was last updated (ISO 8601, UTC).
      *
      * @return self
      */

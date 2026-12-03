@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -165,15 +165,16 @@ class WebhooksApi
      * Register a webhook endpoint
      *
      * @param  \Selectwin\Model\CreateWebhookEndpointRequest $create_webhook_endpoint_request create_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\CreateWebhookEndpoint201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateWebhookEndpoint201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createWebhookEndpoint($create_webhook_endpoint_request, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
+    public function createWebhookEndpoint($create_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
     {
-        list($response) = $this->createWebhookEndpointWithHttpInfo($create_webhook_endpoint_request, $contentType);
+        list($response) = $this->createWebhookEndpointWithHttpInfo($create_webhook_endpoint_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -183,15 +184,16 @@ class WebhooksApi
      * Register a webhook endpoint
      *
      * @param  \Selectwin\Model\CreateWebhookEndpointRequest $create_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\CreateWebhookEndpoint201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateWebhookEndpoint201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createWebhookEndpointWithHttpInfo($create_webhook_endpoint_request, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
+    public function createWebhookEndpointWithHttpInfo($create_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
     {
-        $request = $this->createWebhookEndpointRequest($create_webhook_endpoint_request, $contentType);
+        $request = $this->createWebhookEndpointRequest($create_webhook_endpoint_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -242,6 +244,12 @@ class WebhooksApi
                         $response,
                     );
                 case 409:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -317,6 +325,14 @@ class WebhooksApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -338,14 +354,15 @@ class WebhooksApi
      * Register a webhook endpoint
      *
      * @param  \Selectwin\Model\CreateWebhookEndpointRequest $create_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createWebhookEndpointAsync($create_webhook_endpoint_request, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
+    public function createWebhookEndpointAsync($create_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
     {
-        return $this->createWebhookEndpointAsyncWithHttpInfo($create_webhook_endpoint_request, $contentType)
+        return $this->createWebhookEndpointAsyncWithHttpInfo($create_webhook_endpoint_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -359,15 +376,16 @@ class WebhooksApi
      * Register a webhook endpoint
      *
      * @param  \Selectwin\Model\CreateWebhookEndpointRequest $create_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createWebhookEndpointAsyncWithHttpInfo($create_webhook_endpoint_request, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
+    public function createWebhookEndpointAsyncWithHttpInfo($create_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
     {
         $returnType = '\Selectwin\Model\CreateWebhookEndpoint201Response';
-        $request = $this->createWebhookEndpointRequest($create_webhook_endpoint_request, $contentType);
+        $request = $this->createWebhookEndpointRequest($create_webhook_endpoint_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -409,12 +427,13 @@ class WebhooksApi
      * Create request for operation 'createWebhookEndpoint'
      *
      * @param  \Selectwin\Model\CreateWebhookEndpointRequest $create_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createWebhookEndpointRequest($create_webhook_endpoint_request, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
+    public function createWebhookEndpointRequest($create_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createWebhookEndpoint'][0])
     {
 
         // verify the required parameter 'create_webhook_endpoint_request' is set
@@ -424,6 +443,10 @@ class WebhooksApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.createWebhookEndpoint, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks';
         $formParams = [];
@@ -433,6 +456,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -511,15 +538,16 @@ class WebhooksApi
      * Delete a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteWebhookEndpoint($id, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
+    public function deleteWebhookEndpoint($id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
     {
-        list($response) = $this->deleteWebhookEndpointWithHttpInfo($id, $contentType);
+        list($response) = $this->deleteWebhookEndpointWithHttpInfo($id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -529,15 +557,16 @@ class WebhooksApi
      * Delete a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\DeleteCustomer200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteWebhookEndpointWithHttpInfo($id, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
+    public function deleteWebhookEndpointWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
     {
-        $request = $this->deleteWebhookEndpointRequest($id, $contentType);
+        $request = $this->deleteWebhookEndpointRequest($id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -582,6 +611,12 @@ class WebhooksApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -649,6 +684,14 @@ class WebhooksApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -670,14 +713,15 @@ class WebhooksApi
      * Delete a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteWebhookEndpointAsync($id, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
+    public function deleteWebhookEndpointAsync($id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
     {
-        return $this->deleteWebhookEndpointAsyncWithHttpInfo($id, $contentType)
+        return $this->deleteWebhookEndpointAsyncWithHttpInfo($id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -691,15 +735,16 @@ class WebhooksApi
      * Delete a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteWebhookEndpointAsyncWithHttpInfo($id, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
+    public function deleteWebhookEndpointAsyncWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
     {
         $returnType = '\Selectwin\Model\DeleteCustomer200Response';
-        $request = $this->deleteWebhookEndpointRequest($id, $contentType);
+        $request = $this->deleteWebhookEndpointRequest($id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -741,12 +786,13 @@ class WebhooksApi
      * Create request for operation 'deleteWebhookEndpoint'
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteWebhookEndpointRequest($id, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
+    public function deleteWebhookEndpointRequest($id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteWebhookEndpoint'][0])
     {
 
         // verify the required parameter 'id' is set
@@ -759,6 +805,10 @@ class WebhooksApi
             throw new \InvalidArgumentException("invalid value for \"id\" when calling WebhooksApi.deleteWebhookEndpoint, must conform to the pattern /^(wbe|wbh)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.deleteWebhookEndpoint, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/{id}';
         $formParams = [];
@@ -768,6 +818,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($id !== null) {
@@ -847,15 +901,16 @@ class WebhooksApi
      * Retrieve a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListWebhookEndpoints200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\GetWebhookEndpoint200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getWebhookEndpoint($id, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
+    public function getWebhookEndpoint($id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
     {
-        list($response) = $this->getWebhookEndpointWithHttpInfo($id, $contentType);
+        list($response) = $this->getWebhookEndpointWithHttpInfo($id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -865,15 +920,16 @@ class WebhooksApi
      * Retrieve a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListWebhookEndpoints200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\GetWebhookEndpoint200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getWebhookEndpointWithHttpInfo($id, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
+    public function getWebhookEndpointWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
     {
-        $request = $this->getWebhookEndpointRequest($id, $contentType);
+        $request = $this->getWebhookEndpointRequest($id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -901,7 +957,7 @@ class WebhooksApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner',
+                        '\Selectwin\Model\GetWebhookEndpoint200Response',
                         $request,
                         $response,
                     );
@@ -947,7 +1003,7 @@ class WebhooksApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner',
+                '\Selectwin\Model\GetWebhookEndpoint200Response',
                 $request,
                 $response,
             );
@@ -956,7 +1012,7 @@ class WebhooksApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner',
+                        '\Selectwin\Model\GetWebhookEndpoint200Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -1006,14 +1062,15 @@ class WebhooksApi
      * Retrieve a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getWebhookEndpointAsync($id, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
+    public function getWebhookEndpointAsync($id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
     {
-        return $this->getWebhookEndpointAsyncWithHttpInfo($id, $contentType)
+        return $this->getWebhookEndpointAsyncWithHttpInfo($id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1027,15 +1084,16 @@ class WebhooksApi
      * Retrieve a webhook endpoint
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getWebhookEndpointAsyncWithHttpInfo($id, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
+    public function getWebhookEndpointAsyncWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
     {
-        $returnType = '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner';
-        $request = $this->getWebhookEndpointRequest($id, $contentType);
+        $returnType = '\Selectwin\Model\GetWebhookEndpoint200Response';
+        $request = $this->getWebhookEndpointRequest($id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1077,12 +1135,13 @@ class WebhooksApi
      * Create request for operation 'getWebhookEndpoint'
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getWebhookEndpointRequest($id, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
+    public function getWebhookEndpointRequest($id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEndpoint'][0])
     {
 
         // verify the required parameter 'id' is set
@@ -1095,6 +1154,10 @@ class WebhooksApi
             throw new \InvalidArgumentException("invalid value for \"id\" when calling WebhooksApi.getWebhookEndpoint, must conform to the pattern /^(wbe|wbh)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.getWebhookEndpoint, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/{id}';
         $formParams = [];
@@ -1104,6 +1167,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($id !== null) {
@@ -1183,15 +1250,16 @@ class WebhooksApi
      * Retrieve a webhook event + its dispatches
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEvent'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\GetWebhookEvent200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getWebhookEvent($event_id, string $contentType = self::contentTypes['getWebhookEvent'][0])
+    public function getWebhookEvent($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEvent'][0])
     {
-        list($response) = $this->getWebhookEventWithHttpInfo($event_id, $contentType);
+        list($response) = $this->getWebhookEventWithHttpInfo($event_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1201,15 +1269,16 @@ class WebhooksApi
      * Retrieve a webhook event + its dispatches
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEvent'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\GetWebhookEvent200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getWebhookEventWithHttpInfo($event_id, string $contentType = self::contentTypes['getWebhookEvent'][0])
+    public function getWebhookEventWithHttpInfo($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEvent'][0])
     {
-        $request = $this->getWebhookEventRequest($event_id, $contentType);
+        $request = $this->getWebhookEventRequest($event_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1342,14 +1411,15 @@ class WebhooksApi
      * Retrieve a webhook event + its dispatches
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEvent'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getWebhookEventAsync($event_id, string $contentType = self::contentTypes['getWebhookEvent'][0])
+    public function getWebhookEventAsync($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEvent'][0])
     {
-        return $this->getWebhookEventAsyncWithHttpInfo($event_id, $contentType)
+        return $this->getWebhookEventAsyncWithHttpInfo($event_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1363,15 +1433,16 @@ class WebhooksApi
      * Retrieve a webhook event + its dispatches
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEvent'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getWebhookEventAsyncWithHttpInfo($event_id, string $contentType = self::contentTypes['getWebhookEvent'][0])
+    public function getWebhookEventAsyncWithHttpInfo($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEvent'][0])
     {
         $returnType = '\Selectwin\Model\GetWebhookEvent200Response';
-        $request = $this->getWebhookEventRequest($event_id, $contentType);
+        $request = $this->getWebhookEventRequest($event_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1413,12 +1484,13 @@ class WebhooksApi
      * Create request for operation 'getWebhookEvent'
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getWebhookEvent'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getWebhookEventRequest($event_id, string $contentType = self::contentTypes['getWebhookEvent'][0])
+    public function getWebhookEventRequest($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getWebhookEvent'][0])
     {
 
         // verify the required parameter 'event_id' is set
@@ -1431,6 +1503,10 @@ class WebhooksApi
             throw new \InvalidArgumentException("invalid value for \"event_id\" when calling WebhooksApi.getWebhookEvent, must conform to the pattern /^(wbh)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.getWebhookEvent, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/events/{eventId}';
         $formParams = [];
@@ -1440,6 +1516,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($event_id !== null) {
@@ -1518,29 +1598,31 @@ class WebhooksApi
      *
      * List webhook dispatches
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $status status (optional)
-     * @param  int|null $response_status response_status (optional)
-     * @param  bool|null $only_errored only_errored (optional)
-     * @param  string|null $endpoint endpoint (optional)
-     * @param  int|null $responsestatus responsestatus (optional)
-     * @param  bool|null $onlyerrored onlyerrored (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only deliveries with this status. (optional)
+     * @param  int|null $response_status Only deliveries your endpoint answered with this HTTP status. (optional)
+     * @param  bool|null $only_errored Only failed deliveries. (optional)
+     * @param  string|null $endpoint Only deliveries to this exact URL. (optional)
+     * @param  string|null $endpoint_id Only deliveries to this endpoint (its whole history, even after the URL changed). (optional)
+     * @param  int|null $responsestatus Alias of &#x60;responseStatus&#x60;. (optional)
+     * @param  bool|null $onlyerrored Alias of &#x60;onlyErrored&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookDispatches'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListWebhookDispatches200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listWebhookDispatches($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $responsestatus = null, $onlyerrored = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
+    public function listWebhookDispatches($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $endpoint_id = null, $responsestatus = null, $onlyerrored = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
     {
-        list($response) = $this->listWebhookDispatchesWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $responsestatus, $onlyerrored, $contentType);
+        list($response) = $this->listWebhookDispatchesWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $endpoint_id, $responsestatus, $onlyerrored, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1549,29 +1631,31 @@ class WebhooksApi
      *
      * List webhook dispatches
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  int|null $response_status (optional)
-     * @param  bool|null $only_errored (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  int|null $responsestatus (optional)
-     * @param  bool|null $onlyerrored (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only deliveries with this status. (optional)
+     * @param  int|null $response_status Only deliveries your endpoint answered with this HTTP status. (optional)
+     * @param  bool|null $only_errored Only failed deliveries. (optional)
+     * @param  string|null $endpoint Only deliveries to this exact URL. (optional)
+     * @param  string|null $endpoint_id Only deliveries to this endpoint (its whole history, even after the URL changed). (optional)
+     * @param  int|null $responsestatus Alias of &#x60;responseStatus&#x60;. (optional)
+     * @param  bool|null $onlyerrored Alias of &#x60;onlyErrored&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookDispatches'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListWebhookDispatches200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listWebhookDispatchesWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $responsestatus = null, $onlyerrored = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
+    public function listWebhookDispatchesWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $endpoint_id = null, $responsestatus = null, $onlyerrored = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
     {
-        $request = $this->listWebhookDispatchesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $responsestatus, $onlyerrored, $contentType);
+        $request = $this->listWebhookDispatchesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $endpoint_id, $responsestatus, $onlyerrored, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1689,28 +1773,30 @@ class WebhooksApi
      *
      * List webhook dispatches
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  int|null $response_status (optional)
-     * @param  bool|null $only_errored (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  int|null $responsestatus (optional)
-     * @param  bool|null $onlyerrored (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only deliveries with this status. (optional)
+     * @param  int|null $response_status Only deliveries your endpoint answered with this HTTP status. (optional)
+     * @param  bool|null $only_errored Only failed deliveries. (optional)
+     * @param  string|null $endpoint Only deliveries to this exact URL. (optional)
+     * @param  string|null $endpoint_id Only deliveries to this endpoint (its whole history, even after the URL changed). (optional)
+     * @param  int|null $responsestatus Alias of &#x60;responseStatus&#x60;. (optional)
+     * @param  bool|null $onlyerrored Alias of &#x60;onlyErrored&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookDispatches'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listWebhookDispatchesAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $responsestatus = null, $onlyerrored = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
+    public function listWebhookDispatchesAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $endpoint_id = null, $responsestatus = null, $onlyerrored = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
     {
-        return $this->listWebhookDispatchesAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $responsestatus, $onlyerrored, $contentType)
+        return $this->listWebhookDispatchesAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $endpoint_id, $responsestatus, $onlyerrored, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1723,29 +1809,31 @@ class WebhooksApi
      *
      * List webhook dispatches
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  int|null $response_status (optional)
-     * @param  bool|null $only_errored (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  int|null $responsestatus (optional)
-     * @param  bool|null $onlyerrored (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only deliveries with this status. (optional)
+     * @param  int|null $response_status Only deliveries your endpoint answered with this HTTP status. (optional)
+     * @param  bool|null $only_errored Only failed deliveries. (optional)
+     * @param  string|null $endpoint Only deliveries to this exact URL. (optional)
+     * @param  string|null $endpoint_id Only deliveries to this endpoint (its whole history, even after the URL changed). (optional)
+     * @param  int|null $responsestatus Alias of &#x60;responseStatus&#x60;. (optional)
+     * @param  bool|null $onlyerrored Alias of &#x60;onlyErrored&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookDispatches'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listWebhookDispatchesAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $responsestatus = null, $onlyerrored = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
+    public function listWebhookDispatchesAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $endpoint_id = null, $responsestatus = null, $onlyerrored = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
     {
         $returnType = '\Selectwin\Model\ListWebhookDispatches200Response';
-        $request = $this->listWebhookDispatchesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $responsestatus, $onlyerrored, $contentType);
+        $request = $this->listWebhookDispatchesRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $status, $response_status, $only_errored, $endpoint, $endpoint_id, $responsestatus, $onlyerrored, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1786,26 +1874,28 @@ class WebhooksApi
     /**
      * Create request for operation 'listWebhookDispatches'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $status (optional)
-     * @param  int|null $response_status (optional)
-     * @param  bool|null $only_errored (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  int|null $responsestatus (optional)
-     * @param  bool|null $onlyerrored (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $status Only deliveries with this status. (optional)
+     * @param  int|null $response_status Only deliveries your endpoint answered with this HTTP status. (optional)
+     * @param  bool|null $only_errored Only failed deliveries. (optional)
+     * @param  string|null $endpoint Only deliveries to this exact URL. (optional)
+     * @param  string|null $endpoint_id Only deliveries to this endpoint (its whole history, even after the URL changed). (optional)
+     * @param  int|null $responsestatus Alias of &#x60;responseStatus&#x60;. (optional)
+     * @param  bool|null $onlyerrored Alias of &#x60;onlyErrored&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookDispatches'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listWebhookDispatchesRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $responsestatus = null, $onlyerrored = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
+    public function listWebhookDispatchesRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $status = null, $response_status = null, $only_errored = null, $endpoint = null, $endpoint_id = null, $responsestatus = null, $onlyerrored = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookDispatches'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -1821,10 +1911,22 @@ class WebhooksApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling WebhooksApi.listWebhookDispatches, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling WebhooksApi.listWebhookDispatches, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling WebhooksApi.listWebhookDispatches, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling WebhooksApi.listWebhookDispatches, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
 
 
 
@@ -1832,8 +1934,16 @@ class WebhooksApi
             throw new \InvalidArgumentException('invalid length for "$endpoint" when calling WebhooksApi.listWebhookDispatches, must be smaller than or equal to 255.');
         }
         
+        if ($endpoint_id !== null && !preg_match("/^(wbe|wbh)_.+$/", $endpoint_id)) {
+            throw new \InvalidArgumentException("invalid value for \"endpoint_id\" when calling WebhooksApi.listWebhookDispatches, must conform to the pattern /^(wbe|wbh)_.+$/.");
+        }
+        
 
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.listWebhookDispatches, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/dispatches';
         $formParams = [];
@@ -1952,6 +2062,15 @@ class WebhooksApi
         ) ?? []);
         // query params
         $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
+            $endpoint_id,
+            'endpointId', // param base name
+            'string', // openApiType
+            'form', // style
+            true, // explode
+            false // required
+        ) ?? []);
+        // query params
+        $queryParams = array_merge($queryParams, ObjectSerializer::toQueryValue(
             $responsestatus,
             'responsestatus', // param base name
             'integer', // openApiType
@@ -1969,6 +2088,10 @@ class WebhooksApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -2039,26 +2162,27 @@ class WebhooksApi
      *
      * List webhook endpoints
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $name name (optional)
-     * @param  string|null $endpoint endpoint (optional)
-     * @param  string|null $status status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $name Endpoints whose name contains this text. (optional)
+     * @param  string|null $endpoint Only the endpoint with this exact URL. (optional)
+     * @param  string|null $status &#x60;active&#x60; or &#x60;inactive&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEndpoints'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListWebhookEndpoints200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listWebhookEndpoints($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
+    public function listWebhookEndpoints($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
     {
-        list($response) = $this->listWebhookEndpointsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $contentType);
+        list($response) = $this->listWebhookEndpointsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2067,26 +2191,27 @@ class WebhooksApi
      *
      * List webhook endpoints
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $name Endpoints whose name contains this text. (optional)
+     * @param  string|null $endpoint Only the endpoint with this exact URL. (optional)
+     * @param  string|null $status &#x60;active&#x60; or &#x60;inactive&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEndpoints'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListWebhookEndpoints200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listWebhookEndpointsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
+    public function listWebhookEndpointsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
     {
-        $request = $this->listWebhookEndpointsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $contentType);
+        $request = $this->listWebhookEndpointsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2204,25 +2329,26 @@ class WebhooksApi
      *
      * List webhook endpoints
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $name Endpoints whose name contains this text. (optional)
+     * @param  string|null $endpoint Only the endpoint with this exact URL. (optional)
+     * @param  string|null $status &#x60;active&#x60; or &#x60;inactive&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEndpoints'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listWebhookEndpointsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
+    public function listWebhookEndpointsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
     {
-        return $this->listWebhookEndpointsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $contentType)
+        return $this->listWebhookEndpointsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2235,26 +2361,27 @@ class WebhooksApi
      *
      * List webhook endpoints
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $name Endpoints whose name contains this text. (optional)
+     * @param  string|null $endpoint Only the endpoint with this exact URL. (optional)
+     * @param  string|null $status &#x60;active&#x60; or &#x60;inactive&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEndpoints'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listWebhookEndpointsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
+    public function listWebhookEndpointsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
     {
         $returnType = '\Selectwin\Model\ListWebhookEndpoints200Response';
-        $request = $this->listWebhookEndpointsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $contentType);
+        $request = $this->listWebhookEndpointsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $name, $endpoint, $status, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2295,23 +2422,24 @@ class WebhooksApi
     /**
      * Create request for operation 'listWebhookEndpoints'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $status (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $name Endpoints whose name contains this text. (optional)
+     * @param  string|null $endpoint Only the endpoint with this exact URL. (optional)
+     * @param  string|null $status &#x60;active&#x60; or &#x60;inactive&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEndpoints'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listWebhookEndpointsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
+    public function listWebhookEndpointsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $name = null, $endpoint = null, $status = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEndpoints'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -2327,10 +2455,22 @@ class WebhooksApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling WebhooksApi.listWebhookEndpoints, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling WebhooksApi.listWebhookEndpoints, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling WebhooksApi.listWebhookEndpoints, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling WebhooksApi.listWebhookEndpoints, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
         if ($name !== null && strlen($name) > 100) {
             throw new \InvalidArgumentException('invalid length for "$name" when calling WebhooksApi.listWebhookEndpoints, must be smaller than or equal to 100.');
         }
@@ -2341,6 +2481,10 @@ class WebhooksApi
         
         if ($status !== null && strlen($status) > 50) {
             throw new \InvalidArgumentException('invalid length for "$status" when calling WebhooksApi.listWebhookEndpoints, must be smaller than or equal to 50.');
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.listWebhookEndpoints, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
         }
         
 
@@ -2451,6 +2595,10 @@ class WebhooksApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -2521,31 +2669,32 @@ class WebhooksApi
      *
      * List webhook events
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $type type (optional)
-     * @param  string|null $resource resource (optional)
-     * @param  string|null $resource_id resource_id (optional)
-     * @param  string|null $status status (optional)
-     * @param  string|null $event_id event_id (optional)
-     * @param  string|null $endpoint endpoint (optional)
-     * @param  string|null $resourceid resourceid (optional)
-     * @param  string|null $eventid eventid (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $type Only events of this type. (optional)
+     * @param  string|null $resource Only events of this resource (e.g. &#x60;transaction&#x60;). (optional)
+     * @param  string|null $resource_id Only the events of this resource id. (optional)
+     * @param  string|null $status &#x60;delivered&#x60; or &#x60;failed&#x60;. (optional)
+     * @param  string|null $event_id Only this event. (optional)
+     * @param  string|null $endpoint URL (or part of it) of an endpoint the event was delivered to. (optional)
+     * @param  string|null $resourceid Alias of &#x60;resourceId&#x60;. (optional)
+     * @param  string|null $eventid Alias of &#x60;eventId&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEvents'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListWebhookEvents200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listWebhookEvents($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
+    public function listWebhookEvents($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
     {
-        list($response) = $this->listWebhookEventsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $contentType);
+        list($response) = $this->listWebhookEventsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2554,31 +2703,32 @@ class WebhooksApi
      *
      * List webhook events
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $resource (optional)
-     * @param  string|null $resource_id (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $event_id (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $resourceid (optional)
-     * @param  string|null $eventid (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $type Only events of this type. (optional)
+     * @param  string|null $resource Only events of this resource (e.g. &#x60;transaction&#x60;). (optional)
+     * @param  string|null $resource_id Only the events of this resource id. (optional)
+     * @param  string|null $status &#x60;delivered&#x60; or &#x60;failed&#x60;. (optional)
+     * @param  string|null $event_id Only this event. (optional)
+     * @param  string|null $endpoint URL (or part of it) of an endpoint the event was delivered to. (optional)
+     * @param  string|null $resourceid Alias of &#x60;resourceId&#x60;. (optional)
+     * @param  string|null $eventid Alias of &#x60;eventId&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEvents'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListWebhookEvents200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listWebhookEventsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
+    public function listWebhookEventsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
     {
-        $request = $this->listWebhookEventsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $contentType);
+        $request = $this->listWebhookEventsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2696,30 +2846,31 @@ class WebhooksApi
      *
      * List webhook events
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $resource (optional)
-     * @param  string|null $resource_id (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $event_id (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $resourceid (optional)
-     * @param  string|null $eventid (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $type Only events of this type. (optional)
+     * @param  string|null $resource Only events of this resource (e.g. &#x60;transaction&#x60;). (optional)
+     * @param  string|null $resource_id Only the events of this resource id. (optional)
+     * @param  string|null $status &#x60;delivered&#x60; or &#x60;failed&#x60;. (optional)
+     * @param  string|null $event_id Only this event. (optional)
+     * @param  string|null $endpoint URL (or part of it) of an endpoint the event was delivered to. (optional)
+     * @param  string|null $resourceid Alias of &#x60;resourceId&#x60;. (optional)
+     * @param  string|null $eventid Alias of &#x60;eventId&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEvents'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listWebhookEventsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
+    public function listWebhookEventsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
     {
-        return $this->listWebhookEventsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $contentType)
+        return $this->listWebhookEventsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2732,31 +2883,32 @@ class WebhooksApi
      *
      * List webhook events
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $resource (optional)
-     * @param  string|null $resource_id (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $event_id (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $resourceid (optional)
-     * @param  string|null $eventid (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $type Only events of this type. (optional)
+     * @param  string|null $resource Only events of this resource (e.g. &#x60;transaction&#x60;). (optional)
+     * @param  string|null $resource_id Only the events of this resource id. (optional)
+     * @param  string|null $status &#x60;delivered&#x60; or &#x60;failed&#x60;. (optional)
+     * @param  string|null $event_id Only this event. (optional)
+     * @param  string|null $endpoint URL (or part of it) of an endpoint the event was delivered to. (optional)
+     * @param  string|null $resourceid Alias of &#x60;resourceId&#x60;. (optional)
+     * @param  string|null $eventid Alias of &#x60;eventId&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEvents'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listWebhookEventsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
+    public function listWebhookEventsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
     {
         $returnType = '\Selectwin\Model\ListWebhookEvents200Response';
-        $request = $this->listWebhookEventsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $contentType);
+        $request = $this->listWebhookEventsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $type, $resource, $resource_id, $status, $event_id, $endpoint, $resourceid, $eventid, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2797,28 +2949,29 @@ class WebhooksApi
     /**
      * Create request for operation 'listWebhookEvents'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $resource (optional)
-     * @param  string|null $resource_id (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $event_id (optional)
-     * @param  string|null $endpoint (optional)
-     * @param  string|null $resourceid (optional)
-     * @param  string|null $eventid (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $type Only events of this type. (optional)
+     * @param  string|null $resource Only events of this resource (e.g. &#x60;transaction&#x60;). (optional)
+     * @param  string|null $resource_id Only the events of this resource id. (optional)
+     * @param  string|null $status &#x60;delivered&#x60; or &#x60;failed&#x60;. (optional)
+     * @param  string|null $event_id Only this event. (optional)
+     * @param  string|null $endpoint URL (or part of it) of an endpoint the event was delivered to. (optional)
+     * @param  string|null $resourceid Alias of &#x60;resourceId&#x60;. (optional)
+     * @param  string|null $eventid Alias of &#x60;eventId&#x60;. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listWebhookEvents'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listWebhookEventsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
+    public function listWebhookEventsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $type = null, $resource = null, $resource_id = null, $status = null, $event_id = null, $endpoint = null, $resourceid = null, $eventid = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listWebhookEvents'][0])
     {
 
         if ($limit !== null && $limit > 100) {
@@ -2834,10 +2987,22 @@ class WebhooksApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling WebhooksApi.listWebhookEvents, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling WebhooksApi.listWebhookEvents, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling WebhooksApi.listWebhookEvents, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling WebhooksApi.listWebhookEvents, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
 
         if ($resource !== null && strlen($resource) > 100) {
             throw new \InvalidArgumentException('invalid length for "$resource" when calling WebhooksApi.listWebhookEvents, must be smaller than or equal to 100.');
@@ -2862,6 +3027,10 @@ class WebhooksApi
         
         if ($eventid !== null && strlen($eventid) > 50) {
             throw new \InvalidArgumentException('invalid length for "$eventid" when calling WebhooksApi.listWebhookEvents, must be smaller than or equal to 50.');
+        }
+        
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.listWebhookEvents, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
         }
         
 
@@ -3017,6 +3186,10 @@ class WebhooksApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -3088,15 +3261,16 @@ class WebhooksApi
      * Re-send one dispatch now
      *
      * @param  string $id Public identifier (wdi_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['redispatchWebhook'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function redispatchWebhook($id, string $contentType = self::contentTypes['redispatchWebhook'][0])
+    public function redispatchWebhook($id, $x_selectwin_account = null, string $contentType = self::contentTypes['redispatchWebhook'][0])
     {
-        list($response) = $this->redispatchWebhookWithHttpInfo($id, $contentType);
+        list($response) = $this->redispatchWebhookWithHttpInfo($id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3106,15 +3280,16 @@ class WebhooksApi
      * Re-send one dispatch now
      *
      * @param  string $id Public identifier (wdi_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['redispatchWebhook'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function redispatchWebhookWithHttpInfo($id, string $contentType = self::contentTypes['redispatchWebhook'][0])
+    public function redispatchWebhookWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['redispatchWebhook'][0])
     {
-        $request = $this->redispatchWebhookRequest($id, $contentType);
+        $request = $this->redispatchWebhookRequest($id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3159,6 +3334,12 @@ class WebhooksApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -3226,6 +3407,14 @@ class WebhooksApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -3247,14 +3436,15 @@ class WebhooksApi
      * Re-send one dispatch now
      *
      * @param  string $id Public identifier (wdi_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['redispatchWebhook'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function redispatchWebhookAsync($id, string $contentType = self::contentTypes['redispatchWebhook'][0])
+    public function redispatchWebhookAsync($id, $x_selectwin_account = null, string $contentType = self::contentTypes['redispatchWebhook'][0])
     {
-        return $this->redispatchWebhookAsyncWithHttpInfo($id, $contentType)
+        return $this->redispatchWebhookAsyncWithHttpInfo($id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3268,15 +3458,16 @@ class WebhooksApi
      * Re-send one dispatch now
      *
      * @param  string $id Public identifier (wdi_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['redispatchWebhook'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function redispatchWebhookAsyncWithHttpInfo($id, string $contentType = self::contentTypes['redispatchWebhook'][0])
+    public function redispatchWebhookAsyncWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['redispatchWebhook'][0])
     {
         $returnType = '\Selectwin\Model\ResendWebhookEvent202Response';
-        $request = $this->redispatchWebhookRequest($id, $contentType);
+        $request = $this->redispatchWebhookRequest($id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3318,12 +3509,13 @@ class WebhooksApi
      * Create request for operation 'redispatchWebhook'
      *
      * @param  string $id Public identifier (wdi_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['redispatchWebhook'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function redispatchWebhookRequest($id, string $contentType = self::contentTypes['redispatchWebhook'][0])
+    public function redispatchWebhookRequest($id, $x_selectwin_account = null, string $contentType = self::contentTypes['redispatchWebhook'][0])
     {
 
         // verify the required parameter 'id' is set
@@ -3336,6 +3528,10 @@ class WebhooksApi
             throw new \InvalidArgumentException("invalid value for \"id\" when calling WebhooksApi.redispatchWebhook, must conform to the pattern /^(wdi)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.redispatchWebhook, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/dispatches/{id}/redispatch';
         $formParams = [];
@@ -3345,6 +3541,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($id !== null) {
@@ -3424,15 +3624,16 @@ class WebhooksApi
      * Replay a webhook event
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resendWebhookEvent'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function resendWebhookEvent($event_id, string $contentType = self::contentTypes['resendWebhookEvent'][0])
+    public function resendWebhookEvent($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resendWebhookEvent'][0])
     {
-        list($response) = $this->resendWebhookEventWithHttpInfo($event_id, $contentType);
+        list($response) = $this->resendWebhookEventWithHttpInfo($event_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3442,15 +3643,16 @@ class WebhooksApi
      * Replay a webhook event
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resendWebhookEvent'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function resendWebhookEventWithHttpInfo($event_id, string $contentType = self::contentTypes['resendWebhookEvent'][0])
+    public function resendWebhookEventWithHttpInfo($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resendWebhookEvent'][0])
     {
-        $request = $this->resendWebhookEventRequest($event_id, $contentType);
+        $request = $this->resendWebhookEventRequest($event_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3495,6 +3697,12 @@ class WebhooksApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -3562,6 +3770,14 @@ class WebhooksApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -3583,14 +3799,15 @@ class WebhooksApi
      * Replay a webhook event
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resendWebhookEvent'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function resendWebhookEventAsync($event_id, string $contentType = self::contentTypes['resendWebhookEvent'][0])
+    public function resendWebhookEventAsync($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resendWebhookEvent'][0])
     {
-        return $this->resendWebhookEventAsyncWithHttpInfo($event_id, $contentType)
+        return $this->resendWebhookEventAsyncWithHttpInfo($event_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3604,15 +3821,16 @@ class WebhooksApi
      * Replay a webhook event
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resendWebhookEvent'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function resendWebhookEventAsyncWithHttpInfo($event_id, string $contentType = self::contentTypes['resendWebhookEvent'][0])
+    public function resendWebhookEventAsyncWithHttpInfo($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resendWebhookEvent'][0])
     {
         $returnType = '\Selectwin\Model\ResendWebhookEvent202Response';
-        $request = $this->resendWebhookEventRequest($event_id, $contentType);
+        $request = $this->resendWebhookEventRequest($event_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3654,12 +3872,13 @@ class WebhooksApi
      * Create request for operation 'resendWebhookEvent'
      *
      * @param  string $event_id Public identifier (wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['resendWebhookEvent'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function resendWebhookEventRequest($event_id, string $contentType = self::contentTypes['resendWebhookEvent'][0])
+    public function resendWebhookEventRequest($event_id, $x_selectwin_account = null, string $contentType = self::contentTypes['resendWebhookEvent'][0])
     {
 
         // verify the required parameter 'event_id' is set
@@ -3672,6 +3891,10 @@ class WebhooksApi
             throw new \InvalidArgumentException("invalid value for \"event_id\" when calling WebhooksApi.resendWebhookEvent, must conform to the pattern /^(wbh)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.resendWebhookEvent, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/events/{eventId}/resend';
         $formParams = [];
@@ -3681,6 +3904,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($event_id !== null) {
@@ -3760,15 +3987,16 @@ class WebhooksApi
      * Rotate the endpoint signing secret
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['rotateWebhookSecret'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\CreateWebhookEndpoint201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function rotateWebhookSecret($id, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
+    public function rotateWebhookSecret($id, $x_selectwin_account = null, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
     {
-        list($response) = $this->rotateWebhookSecretWithHttpInfo($id, $contentType);
+        list($response) = $this->rotateWebhookSecretWithHttpInfo($id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -3778,15 +4006,16 @@ class WebhooksApi
      * Rotate the endpoint signing secret
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['rotateWebhookSecret'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\CreateWebhookEndpoint201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function rotateWebhookSecretWithHttpInfo($id, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
+    public function rotateWebhookSecretWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
     {
-        $request = $this->rotateWebhookSecretRequest($id, $contentType);
+        $request = $this->rotateWebhookSecretRequest($id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -3919,14 +4148,15 @@ class WebhooksApi
      * Rotate the endpoint signing secret
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['rotateWebhookSecret'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function rotateWebhookSecretAsync($id, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
+    public function rotateWebhookSecretAsync($id, $x_selectwin_account = null, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
     {
-        return $this->rotateWebhookSecretAsyncWithHttpInfo($id, $contentType)
+        return $this->rotateWebhookSecretAsyncWithHttpInfo($id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -3940,15 +4170,16 @@ class WebhooksApi
      * Rotate the endpoint signing secret
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['rotateWebhookSecret'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function rotateWebhookSecretAsyncWithHttpInfo($id, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
+    public function rotateWebhookSecretAsyncWithHttpInfo($id, $x_selectwin_account = null, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
     {
         $returnType = '\Selectwin\Model\CreateWebhookEndpoint201Response';
-        $request = $this->rotateWebhookSecretRequest($id, $contentType);
+        $request = $this->rotateWebhookSecretRequest($id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -3990,12 +4221,13 @@ class WebhooksApi
      * Create request for operation 'rotateWebhookSecret'
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['rotateWebhookSecret'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function rotateWebhookSecretRequest($id, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
+    public function rotateWebhookSecretRequest($id, $x_selectwin_account = null, string $contentType = self::contentTypes['rotateWebhookSecret'][0])
     {
 
         // verify the required parameter 'id' is set
@@ -4008,6 +4240,10 @@ class WebhooksApi
             throw new \InvalidArgumentException("invalid value for \"id\" when calling WebhooksApi.rotateWebhookSecret, must conform to the pattern /^(wbe|wbh)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.rotateWebhookSecret, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/{id}/rotate-secret';
         $formParams = [];
@@ -4017,6 +4253,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($id !== null) {
@@ -4096,16 +4336,17 @@ class WebhooksApi
      * Send a synthetic ping to verify wiring
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
-     * @param  array<string,mixed> $request_body request_body (required)
+     * @param  object $body body (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function testWebhookEndpoint($id, $request_body, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
+    public function testWebhookEndpoint($id, $body, $x_selectwin_account = null, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
     {
-        list($response) = $this->testWebhookEndpointWithHttpInfo($id, $request_body, $contentType);
+        list($response) = $this->testWebhookEndpointWithHttpInfo($id, $body, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -4115,16 +4356,17 @@ class WebhooksApi
      * Send a synthetic ping to verify wiring
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
-     * @param  array<string,mixed> $request_body (required)
+     * @param  object $body (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\ResendWebhookEvent202Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function testWebhookEndpointWithHttpInfo($id, $request_body, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
+    public function testWebhookEndpointWithHttpInfo($id, $body, $x_selectwin_account = null, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
     {
-        $request = $this->testWebhookEndpointRequest($id, $request_body, $contentType);
+        $request = $this->testWebhookEndpointRequest($id, $body, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -4169,6 +4411,12 @@ class WebhooksApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 422:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -4236,6 +4484,14 @@ class WebhooksApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 422:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -4257,15 +4513,16 @@ class WebhooksApi
      * Send a synthetic ping to verify wiring
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
-     * @param  array<string,mixed> $request_body (required)
+     * @param  object $body (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function testWebhookEndpointAsync($id, $request_body, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
+    public function testWebhookEndpointAsync($id, $body, $x_selectwin_account = null, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
     {
-        return $this->testWebhookEndpointAsyncWithHttpInfo($id, $request_body, $contentType)
+        return $this->testWebhookEndpointAsyncWithHttpInfo($id, $body, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -4279,16 +4536,17 @@ class WebhooksApi
      * Send a synthetic ping to verify wiring
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
-     * @param  array<string,mixed> $request_body (required)
+     * @param  object $body (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function testWebhookEndpointAsyncWithHttpInfo($id, $request_body, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
+    public function testWebhookEndpointAsyncWithHttpInfo($id, $body, $x_selectwin_account = null, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
     {
         $returnType = '\Selectwin\Model\ResendWebhookEvent202Response';
-        $request = $this->testWebhookEndpointRequest($id, $request_body, $contentType);
+        $request = $this->testWebhookEndpointRequest($id, $body, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -4330,13 +4588,14 @@ class WebhooksApi
      * Create request for operation 'testWebhookEndpoint'
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
-     * @param  array<string,mixed> $request_body (required)
+     * @param  object $body (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function testWebhookEndpointRequest($id, $request_body, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
+    public function testWebhookEndpointRequest($id, $body, $x_selectwin_account = null, string $contentType = self::contentTypes['testWebhookEndpoint'][0])
     {
 
         // verify the required parameter 'id' is set
@@ -4349,13 +4608,17 @@ class WebhooksApi
             throw new \InvalidArgumentException("invalid value for \"id\" when calling WebhooksApi.testWebhookEndpoint, must conform to the pattern /^(wbe|wbh)_.+$/.");
         }
         
-        // verify the required parameter 'request_body' is set
-        if ($request_body === null || (is_array($request_body) && count($request_body) === 0)) {
+        // verify the required parameter 'body' is set
+        if ($body === null || (is_array($body) && count($body) === 0)) {
             throw new \InvalidArgumentException(
-                'Missing the required parameter $request_body when calling testWebhookEndpoint'
+                'Missing the required parameter $body when calling testWebhookEndpoint'
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.testWebhookEndpoint, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/{id}/test';
         $formParams = [];
@@ -4365,6 +4628,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($id !== null) {
@@ -4383,12 +4650,12 @@ class WebhooksApi
         );
 
         // for model (json/xml)
-        if (isset($request_body)) {
+        if (isset($body)) {
             if (stripos($headers['Content-Type'], 'application/json') !== false) {
                 # if Content-Type contains "application/json", json_encode the body
-                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($request_body));
+                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($body));
             } else {
-                $httpBody = $request_body;
+                $httpBody = $body;
             }
         } elseif (count($formParams) > 0) {
             if ($multipart) {
@@ -4452,15 +4719,16 @@ class WebhooksApi
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
      * @param  \Selectwin\Model\UpdateWebhookEndpointRequest $update_webhook_endpoint_request update_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListWebhookEndpoints200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\GetWebhookEndpoint200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateWebhookEndpoint($id, $update_webhook_endpoint_request, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
+    public function updateWebhookEndpoint($id, $update_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
     {
-        list($response) = $this->updateWebhookEndpointWithHttpInfo($id, $update_webhook_endpoint_request, $contentType);
+        list($response) = $this->updateWebhookEndpointWithHttpInfo($id, $update_webhook_endpoint_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -4471,15 +4739,16 @@ class WebhooksApi
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
      * @param  \Selectwin\Model\UpdateWebhookEndpointRequest $update_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListWebhookEndpoints200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\GetWebhookEndpoint200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateWebhookEndpointWithHttpInfo($id, $update_webhook_endpoint_request, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
+    public function updateWebhookEndpointWithHttpInfo($id, $update_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
     {
-        $request = $this->updateWebhookEndpointRequest($id, $update_webhook_endpoint_request, $contentType);
+        $request = $this->updateWebhookEndpointRequest($id, $update_webhook_endpoint_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -4507,7 +4776,7 @@ class WebhooksApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner',
+                        '\Selectwin\Model\GetWebhookEndpoint200Response',
                         $request,
                         $response,
                     );
@@ -4530,6 +4799,12 @@ class WebhooksApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -4559,7 +4834,7 @@ class WebhooksApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner',
+                '\Selectwin\Model\GetWebhookEndpoint200Response',
                 $request,
                 $response,
             );
@@ -4568,7 +4843,7 @@ class WebhooksApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner',
+                        '\Selectwin\Model\GetWebhookEndpoint200Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -4605,6 +4880,14 @@ class WebhooksApi
                     );
                     $e->setResponseObject($data);
                     throw $e;
+                case 409:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
                 case 500:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
@@ -4627,14 +4910,15 @@ class WebhooksApi
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
      * @param  \Selectwin\Model\UpdateWebhookEndpointRequest $update_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateWebhookEndpointAsync($id, $update_webhook_endpoint_request, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
+    public function updateWebhookEndpointAsync($id, $update_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
     {
-        return $this->updateWebhookEndpointAsyncWithHttpInfo($id, $update_webhook_endpoint_request, $contentType)
+        return $this->updateWebhookEndpointAsyncWithHttpInfo($id, $update_webhook_endpoint_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -4649,15 +4933,16 @@ class WebhooksApi
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
      * @param  \Selectwin\Model\UpdateWebhookEndpointRequest $update_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateWebhookEndpointAsyncWithHttpInfo($id, $update_webhook_endpoint_request, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
+    public function updateWebhookEndpointAsyncWithHttpInfo($id, $update_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
     {
-        $returnType = '\Selectwin\Model\ListWebhookEndpoints200ResponseDataInner';
-        $request = $this->updateWebhookEndpointRequest($id, $update_webhook_endpoint_request, $contentType);
+        $returnType = '\Selectwin\Model\GetWebhookEndpoint200Response';
+        $request = $this->updateWebhookEndpointRequest($id, $update_webhook_endpoint_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -4700,12 +4985,13 @@ class WebhooksApi
      *
      * @param  string $id Public identifier (wbe_/wbh_…) (required)
      * @param  \Selectwin\Model\UpdateWebhookEndpointRequest $update_webhook_endpoint_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateWebhookEndpoint'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateWebhookEndpointRequest($id, $update_webhook_endpoint_request, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
+    public function updateWebhookEndpointRequest($id, $update_webhook_endpoint_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateWebhookEndpoint'][0])
     {
 
         // verify the required parameter 'id' is set
@@ -4725,6 +5011,10 @@ class WebhooksApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling WebhooksApi.updateWebhookEndpoint, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/webhooks/{id}';
         $formParams = [];
@@ -4734,6 +5024,10 @@ class WebhooksApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($id !== null) {

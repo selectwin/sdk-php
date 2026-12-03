@@ -10,6 +10,11 @@ namespace Selectwin\Resource;
  */
 final class FinanceResource extends AbstractResource
 {
+    public function createDebtSettlement(mixed ...$args)
+    {
+        return $this->call(fn () => $this->api->createDebtSettlement(...$args));
+    }
+
     public function retrieveBalance(mixed ...$args)
     {
         return $this->call(fn () => $this->api->getBalance(...$args));
@@ -21,6 +26,17 @@ final class FinanceResource extends AbstractResource
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
             fn (int $l, int $o) => $this->call(fn () => $this->api->listBalanceHistory($l, $o)),
+            $limit,
+            $offset,
+        );
+    }
+
+    public function listDebtSettlements(array $params = []): \Selectwin\Pagination\Paginator
+    {
+        $limit = (int) ($params['limit'] ?? 20);
+        $offset = (int) ($params['offset'] ?? 0);
+        return new \Selectwin\Pagination\Paginator(
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listDebtSettlements($l, $o)),
             $limit,
             $offset,
         );

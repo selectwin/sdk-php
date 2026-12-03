@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -64,27 +64,35 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'original_amount' => 'int',
         'fees' => 'int',
         'net' => 'int',
+        'refunded_amount' => 'int',
+        'refundable_amount' => 'int',
         'status' => 'string',
         'method' => 'string',
         'currency' => 'string',
+        'source' => 'string',
+        'checkout_session_id' => 'string',
+        'payment_link_id' => 'string',
+        'payment_group' => '\Selectwin\Model\GetTransaction200ResponsePaymentGroup',
         'payment' => '\Selectwin\Model\CreateTransaction201ResponsePayment',
         'discount' => '\Selectwin\Model\CreateTransaction201ResponseDiscount',
-        'discounts' => 'mixed[]',
+        'discounts' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscounts',
         'customer' => '\Selectwin\Model\CreateTransaction201ResponseCustomer',
-        'billing' => '\Selectwin\Model\GetTransaction200ResponseBilling',
-        'shipping' => 'mixed',
+        'billing' => '\Selectwin\Model\CreateTransaction201ResponseBilling',
+        'shipping' => '\Selectwin\Model\CreateTransaction201ResponseShipping',
         'external_reference' => 'string',
         'shippable' => 'bool',
+        'delivery' => '\Selectwin\Model\GetTransaction200ResponseDelivery',
         'spplited' => 'bool',
-        'items' => '\Selectwin\Model\CreateTransaction201ResponseItemsInner[]',
-        'receivables' => '\Selectwin\Model\CreateTransaction201ResponseReceivablesInner[]',
-        'splits' => '\Selectwin\Model\CreateTransaction201ResponseSplitsInner[]',
-        'refunds' => '\Selectwin\Model\CreateTransaction201ResponseRefundsInner[]',
-        'disputes' => '\Selectwin\Model\CreateTransaction201ResponseDisputesInner[]',
+        'items' => '\Selectwin\Model\GetTransaction200ResponseItems',
+        'receivables' => '\Selectwin\Model\GetTransaction200ResponseReceivables',
+        'splits' => '\Selectwin\Model\CreateTransaction201ResponseSplits',
+        'refunds' => '\Selectwin\Model\CreateTransaction201ResponseRefunds',
+        'disputes' => '\Selectwin\Model\GetTransaction200ResponseDisputes',
         'timeline' => '\Selectwin\Model\CreateTransaction201ResponseTimelineInner[]',
         'callback' => '\Selectwin\Model\CreateTransaction201ResponseCallback',
-        'metadata' => 'mixed',
-        'processing_time_ms' => 'int',
+        'metadata' => '\Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfMetadata',
+        'utm' => '\Selectwin\Model\CreateTransaction201ResponseUtm',
+        'processing_time_ms' => '\Selectwin\Model\GetTransaction200ResponseProcessingTimeMs',
         'updated_at' => 'string',
         'created_at' => 'string',
         'merchant' => '\Selectwin\Model\ListCustomers200ResponseDataInnerMerchant',
@@ -105,9 +113,15 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'original_amount' => null,
         'fees' => null,
         'net' => null,
+        'refunded_amount' => null,
+        'refundable_amount' => null,
         'status' => null,
         'method' => null,
         'currency' => null,
+        'source' => null,
+        'checkout_session_id' => null,
+        'payment_link_id' => null,
+        'payment_group' => null,
         'payment' => null,
         'discount' => null,
         'discounts' => null,
@@ -116,6 +130,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'shipping' => null,
         'external_reference' => null,
         'shippable' => null,
+        'delivery' => null,
         'spplited' => null,
         'items' => null,
         'receivables' => null,
@@ -125,6 +140,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'timeline' => null,
         'callback' => null,
         'metadata' => null,
+        'utm' => null,
         'processing_time_ms' => null,
         'updated_at' => null,
         'created_at' => null,
@@ -144,17 +160,24 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'original_amount' => false,
         'fees' => false,
         'net' => false,
+        'refunded_amount' => false,
+        'refundable_amount' => false,
         'status' => false,
         'method' => false,
         'currency' => false,
+        'source' => false,
+        'checkout_session_id' => false,
+        'payment_link_id' => false,
+        'payment_group' => false,
         'payment' => false,
         'discount' => false,
         'discounts' => false,
         'customer' => false,
         'billing' => false,
-        'shipping' => true,
+        'shipping' => false,
         'external_reference' => false,
         'shippable' => false,
+        'delivery' => false,
         'spplited' => false,
         'items' => false,
         'receivables' => false,
@@ -163,7 +186,8 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'disputes' => false,
         'timeline' => false,
         'callback' => false,
-        'metadata' => true,
+        'metadata' => false,
+        'utm' => false,
         'processing_time_ms' => false,
         'updated_at' => false,
         'created_at' => false,
@@ -263,9 +287,15 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'original_amount' => 'originalAmount',
         'fees' => 'fees',
         'net' => 'net',
+        'refunded_amount' => 'refundedAmount',
+        'refundable_amount' => 'refundableAmount',
         'status' => 'status',
         'method' => 'method',
         'currency' => 'currency',
+        'source' => 'source',
+        'checkout_session_id' => 'checkoutSessionId',
+        'payment_link_id' => 'paymentLinkId',
+        'payment_group' => 'paymentGroup',
         'payment' => 'payment',
         'discount' => 'discount',
         'discounts' => 'discounts',
@@ -274,6 +304,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'shipping' => 'shipping',
         'external_reference' => 'externalReference',
         'shippable' => 'shippable',
+        'delivery' => 'delivery',
         'spplited' => 'spplited',
         'items' => 'items',
         'receivables' => 'receivables',
@@ -283,6 +314,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'timeline' => 'timeline',
         'callback' => 'callback',
         'metadata' => 'metadata',
+        'utm' => 'utm',
         'processing_time_ms' => 'processingTimeMs',
         'updated_at' => 'updatedAt',
         'created_at' => 'createdAt',
@@ -302,9 +334,15 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'original_amount' => 'setOriginalAmount',
         'fees' => 'setFees',
         'net' => 'setNet',
+        'refunded_amount' => 'setRefundedAmount',
+        'refundable_amount' => 'setRefundableAmount',
         'status' => 'setStatus',
         'method' => 'setMethod',
         'currency' => 'setCurrency',
+        'source' => 'setSource',
+        'checkout_session_id' => 'setCheckoutSessionId',
+        'payment_link_id' => 'setPaymentLinkId',
+        'payment_group' => 'setPaymentGroup',
         'payment' => 'setPayment',
         'discount' => 'setDiscount',
         'discounts' => 'setDiscounts',
@@ -313,6 +351,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'shipping' => 'setShipping',
         'external_reference' => 'setExternalReference',
         'shippable' => 'setShippable',
+        'delivery' => 'setDelivery',
         'spplited' => 'setSpplited',
         'items' => 'setItems',
         'receivables' => 'setReceivables',
@@ -322,6 +361,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'timeline' => 'setTimeline',
         'callback' => 'setCallback',
         'metadata' => 'setMetadata',
+        'utm' => 'setUtm',
         'processing_time_ms' => 'setProcessingTimeMs',
         'updated_at' => 'setUpdatedAt',
         'created_at' => 'setCreatedAt',
@@ -341,9 +381,15 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'original_amount' => 'getOriginalAmount',
         'fees' => 'getFees',
         'net' => 'getNet',
+        'refunded_amount' => 'getRefundedAmount',
+        'refundable_amount' => 'getRefundableAmount',
         'status' => 'getStatus',
         'method' => 'getMethod',
         'currency' => 'getCurrency',
+        'source' => 'getSource',
+        'checkout_session_id' => 'getCheckoutSessionId',
+        'payment_link_id' => 'getPaymentLinkId',
+        'payment_group' => 'getPaymentGroup',
         'payment' => 'getPayment',
         'discount' => 'getDiscount',
         'discounts' => 'getDiscounts',
@@ -352,6 +398,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'shipping' => 'getShipping',
         'external_reference' => 'getExternalReference',
         'shippable' => 'getShippable',
+        'delivery' => 'getDelivery',
         'spplited' => 'getSpplited',
         'items' => 'getItems',
         'receivables' => 'getReceivables',
@@ -361,6 +408,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         'timeline' => 'getTimeline',
         'callback' => 'getCallback',
         'metadata' => 'getMetadata',
+        'utm' => 'getUtm',
         'processing_time_ms' => 'getProcessingTimeMs',
         'updated_at' => 'getUpdatedAt',
         'created_at' => 'getCreatedAt',
@@ -424,6 +472,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     public const METHOD_CREDIT = 'credit';
     public const METHOD_PIX = 'pix';
     public const METHOD_BILLET = 'billet';
+    public const METHOD_NUPAY = 'nupay';
 
     /**
      * Gets allowable values of the enum
@@ -459,6 +508,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
             self::METHOD_CREDIT,
             self::METHOD_PIX,
             self::METHOD_BILLET,
+            self::METHOD_NUPAY,
         ];
     }
 
@@ -483,9 +533,15 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         $this->setIfExists('original_amount', $data ?? [], null);
         $this->setIfExists('fees', $data ?? [], null);
         $this->setIfExists('net', $data ?? [], null);
+        $this->setIfExists('refunded_amount', $data ?? [], null);
+        $this->setIfExists('refundable_amount', $data ?? [], null);
         $this->setIfExists('status', $data ?? [], null);
         $this->setIfExists('method', $data ?? [], null);
         $this->setIfExists('currency', $data ?? [], null);
+        $this->setIfExists('source', $data ?? [], null);
+        $this->setIfExists('checkout_session_id', $data ?? [], null);
+        $this->setIfExists('payment_link_id', $data ?? [], null);
+        $this->setIfExists('payment_group', $data ?? [], null);
         $this->setIfExists('payment', $data ?? [], null);
         $this->setIfExists('discount', $data ?? [], null);
         $this->setIfExists('discounts', $data ?? [], null);
@@ -494,6 +550,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         $this->setIfExists('shipping', $data ?? [], null);
         $this->setIfExists('external_reference', $data ?? [], null);
         $this->setIfExists('shippable', $data ?? [], null);
+        $this->setIfExists('delivery', $data ?? [], null);
         $this->setIfExists('spplited', $data ?? [], null);
         $this->setIfExists('items', $data ?? [], null);
         $this->setIfExists('receivables', $data ?? [], null);
@@ -503,6 +560,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         $this->setIfExists('timeline', $data ?? [], null);
         $this->setIfExists('callback', $data ?? [], null);
         $this->setIfExists('metadata', $data ?? [], null);
+        $this->setIfExists('utm', $data ?? [], null);
         $this->setIfExists('processing_time_ms', $data ?? [], null);
         $this->setIfExists('updated_at', $data ?? [], null);
         $this->setIfExists('created_at', $data ?? [], null);
@@ -559,6 +617,12 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         if ($this->container['net'] === null) {
             $invalidProperties[] = "'net' can't be null";
         }
+        if ($this->container['refunded_amount'] === null) {
+            $invalidProperties[] = "'refunded_amount' can't be null";
+        }
+        if ($this->container['refundable_amount'] === null) {
+            $invalidProperties[] = "'refundable_amount' can't be null";
+        }
         if ($this->container['status'] === null) {
             $invalidProperties[] = "'status' can't be null";
         }
@@ -586,6 +650,15 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         if ($this->container['currency'] === null) {
             $invalidProperties[] = "'currency' can't be null";
         }
+        if ($this->container['source'] === null) {
+            $invalidProperties[] = "'source' can't be null";
+        }
+        if ($this->container['checkout_session_id'] === null) {
+            $invalidProperties[] = "'checkout_session_id' can't be null";
+        }
+        if ($this->container['payment_link_id'] === null) {
+            $invalidProperties[] = "'payment_link_id' can't be null";
+        }
         if ($this->container['payment'] === null) {
             $invalidProperties[] = "'payment' can't be null";
         }
@@ -606,6 +679,9 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         }
         if ($this->container['shippable'] === null) {
             $invalidProperties[] = "'shippable' can't be null";
+        }
+        if ($this->container['delivery'] === null) {
+            $invalidProperties[] = "'delivery' can't be null";
         }
         if ($this->container['spplited'] === null) {
             $invalidProperties[] = "'spplited' can't be null";
@@ -630,6 +706,9 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
         }
         if ($this->container['callback'] === null) {
             $invalidProperties[] = "'callback' can't be null";
+        }
+        if ($this->container['utm'] === null) {
+            $invalidProperties[] = "'utm' can't be null";
         }
         if ($this->container['processing_time_ms'] === null) {
             $invalidProperties[] = "'processing_time_ms' can't be null";
@@ -700,7 +779,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets custom_id
      *
-     * @param string $custom_id custom_id
+     * @param string $custom_id Your custom id of the charge: prefix + base + suffix, as configured in `/v1/companies/configs`; `null` on old charges.
      *
      * @return self
      */
@@ -727,7 +806,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets amount
      *
-     * @param int $amount amount
+     * @param int $amount Amount charged, in cents (after discounts).
      *
      * @return self
      */
@@ -754,7 +833,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets original_amount
      *
-     * @param int $original_amount original_amount
+     * @param int $original_amount Amount before discounts, in cents.
      *
      * @return self
      */
@@ -781,7 +860,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets fees
      *
-     * @param int $fees fees
+     * @param int $fees Total fees withheld, in cents.
      *
      * @return self
      */
@@ -808,7 +887,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets net
      *
-     * @param int $net net
+     * @param int $net What you receive: `amount − fees`, in cents.
      *
      * @return self
      */
@@ -818,6 +897,60 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
             throw new \InvalidArgumentException('non-nullable net cannot be null');
         }
         $this->container['net'] = $net;
+
+        return $this;
+    }
+
+    /**
+     * Gets refunded_amount
+     *
+     * @return int
+     */
+    public function getRefundedAmount()
+    {
+        return $this->container['refunded_amount'];
+    }
+
+    /**
+     * Sets refunded_amount
+     *
+     * @param int $refunded_amount How much of this charge was already refunded, in cents (the settled refunds).
+     *
+     * @return self
+     */
+    public function setRefundedAmount($refunded_amount)
+    {
+        if (is_null($refunded_amount)) {
+            throw new \InvalidArgumentException('non-nullable refunded_amount cannot be null');
+        }
+        $this->container['refunded_amount'] = $refunded_amount;
+
+        return $this;
+    }
+
+    /**
+     * Gets refundable_amount
+     *
+     * @return int
+     */
+    public function getRefundableAmount()
+    {
+        return $this->container['refundable_amount'];
+    }
+
+    /**
+     * Sets refundable_amount
+     *
+     * @param int $refundable_amount How much can still be refunded, in cents: the rest of `amount` while the charge is `approved` (or `pre-authorized`), otherwise 0.
+     *
+     * @return self
+     */
+    public function setRefundableAmount($refundable_amount)
+    {
+        if (is_null($refundable_amount)) {
+            throw new \InvalidArgumentException('non-nullable refundable_amount cannot be null');
+        }
+        $this->container['refundable_amount'] = $refundable_amount;
 
         return $this;
     }
@@ -835,7 +968,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets status
      *
-     * @param string $status status
+     * @param string $status Status of the charge. Creation is asynchronous: the outcome arrives by webhook.
      *
      * @return self
      */
@@ -872,7 +1005,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets method
      *
-     * @param string $method method
+     * @param string $method Payment method.
      *
      * @return self
      */
@@ -909,7 +1042,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets currency
      *
-     * @param string $currency currency
+     * @param string $currency Currency (ISO 4217).
      *
      * @return self
      */
@@ -919,6 +1052,114 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
             throw new \InvalidArgumentException('non-nullable currency cannot be null');
         }
         $this->container['currency'] = $currency;
+
+        return $this;
+    }
+
+    /**
+     * Gets source
+     *
+     * @return string
+     */
+    public function getSource()
+    {
+        return $this->container['source'];
+    }
+
+    /**
+     * Sets source
+     *
+     * @param string $source Where the sale came from: `direct` (the checkout page of your site), `link` (a payment link), `api`, `checkout`, `subscription`, `upsell`, `platform-billing`, or the text your integration sent; `null` when it was not recorded (old sales).
+     *
+     * @return self
+     */
+    public function setSource($source)
+    {
+        if (is_null($source)) {
+            throw new \InvalidArgumentException('non-nullable source cannot be null');
+        }
+        $this->container['source'] = $source;
+
+        return $this;
+    }
+
+    /**
+     * Gets checkout_session_id
+     *
+     * @return string
+     */
+    public function getCheckoutSessionId()
+    {
+        return $this->container['checkout_session_id'];
+    }
+
+    /**
+     * Sets checkout_session_id
+     *
+     * @param string $checkout_session_id The checkout session the sale came from; `null` when it did not come from one.
+     *
+     * @return self
+     */
+    public function setCheckoutSessionId($checkout_session_id)
+    {
+        if (is_null($checkout_session_id)) {
+            throw new \InvalidArgumentException('non-nullable checkout_session_id cannot be null');
+        }
+        $this->container['checkout_session_id'] = $checkout_session_id;
+
+        return $this;
+    }
+
+    /**
+     * Gets payment_link_id
+     *
+     * @return string
+     */
+    public function getPaymentLinkId()
+    {
+        return $this->container['payment_link_id'];
+    }
+
+    /**
+     * Sets payment_link_id
+     *
+     * @param string $payment_link_id The payment link the sale came from; `null` when it did not come from one.
+     *
+     * @return self
+     */
+    public function setPaymentLinkId($payment_link_id)
+    {
+        if (is_null($payment_link_id)) {
+            throw new \InvalidArgumentException('non-nullable payment_link_id cannot be null');
+        }
+        $this->container['payment_link_id'] = $payment_link_id;
+
+        return $this;
+    }
+
+    /**
+     * Gets payment_group
+     *
+     * @return \Selectwin\Model\GetTransaction200ResponsePaymentGroup|null
+     */
+    public function getPaymentGroup()
+    {
+        return $this->container['payment_group'];
+    }
+
+    /**
+     * Sets payment_group
+     *
+     * @param \Selectwin\Model\GetTransaction200ResponsePaymentGroup|null $payment_group payment_group
+     *
+     * @return self
+     */
+    public function setPaymentGroup($payment_group)
+    {
+        if (is_null($payment_group)) {
+            throw new \InvalidArgumentException('non-nullable payment_group cannot be null');
+        }
+        $this->container['payment_group'] = $payment_group;
 
         return $this;
     }
@@ -980,7 +1221,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets discounts
      *
-     * @return mixed[]
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscounts
      */
     public function getDiscounts()
     {
@@ -990,7 +1231,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets discounts
      *
-     * @param mixed[] $discounts discounts
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscounts $discounts discounts
      *
      * @return self
      */
@@ -1034,7 +1275,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets billing
      *
-     * @return \Selectwin\Model\GetTransaction200ResponseBilling
+     * @return \Selectwin\Model\CreateTransaction201ResponseBilling
      */
     public function getBilling()
     {
@@ -1044,7 +1285,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets billing
      *
-     * @param \Selectwin\Model\GetTransaction200ResponseBilling $billing billing
+     * @param \Selectwin\Model\CreateTransaction201ResponseBilling $billing billing
      *
      * @return self
      */
@@ -1061,7 +1302,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets shipping
      *
-     * @return mixed|null
+     * @return \Selectwin\Model\CreateTransaction201ResponseShipping|null
      */
     public function getShipping()
     {
@@ -1071,21 +1312,14 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets shipping
      *
-     * @param mixed|null $shipping shipping
+     * @param \Selectwin\Model\CreateTransaction201ResponseShipping|null $shipping shipping
      *
      * @return self
      */
     public function setShipping($shipping)
     {
         if (is_null($shipping)) {
-            array_push($this->openAPINullablesSetToNull, 'shipping');
-        } else {
-            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
-            $index = array_search('shipping', $nullablesSetToNull);
-            if ($index !== FALSE) {
-                unset($nullablesSetToNull[$index]);
-                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
-            }
+            throw new \InvalidArgumentException('non-nullable shipping cannot be null');
         }
         $this->container['shipping'] = $shipping;
 
@@ -1105,7 +1339,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets external_reference
      *
-     * @param string $external_reference external_reference
+     * @param string $external_reference Your own identifier for the charge; `null` when none.
      *
      * @return self
      */
@@ -1132,7 +1366,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets shippable
      *
-     * @param bool $shippable shippable
+     * @param bool $shippable Whether the sale has physical items to ship.
      *
      * @return self
      */
@@ -1142,6 +1376,33 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
             throw new \InvalidArgumentException('non-nullable shippable cannot be null');
         }
         $this->container['shippable'] = $shippable;
+
+        return $this;
+    }
+
+    /**
+     * Gets delivery
+     *
+     * @return \Selectwin\Model\GetTransaction200ResponseDelivery
+     */
+    public function getDelivery()
+    {
+        return $this->container['delivery'];
+    }
+
+    /**
+     * Sets delivery
+     *
+     * @param \Selectwin\Model\GetTransaction200ResponseDelivery $delivery delivery
+     *
+     * @return self
+     */
+    public function setDelivery($delivery)
+    {
+        if (is_null($delivery)) {
+            throw new \InvalidArgumentException('non-nullable delivery cannot be null');
+        }
+        $this->container['delivery'] = $delivery;
 
         return $this;
     }
@@ -1159,7 +1420,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets spplited
      *
-     * @param bool $spplited spplited
+     * @param bool $spplited Whether the charge was split with other accounts (see `splits`). The name keeps its historical spelling.
      *
      * @return self
      */
@@ -1176,7 +1437,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets items
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseItemsInner[]
+     * @return \Selectwin\Model\GetTransaction200ResponseItems
      */
     public function getItems()
     {
@@ -1186,7 +1447,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets items
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseItemsInner[] $items items
+     * @param \Selectwin\Model\GetTransaction200ResponseItems $items items
      *
      * @return self
      */
@@ -1203,7 +1464,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets receivables
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseReceivablesInner[]
+     * @return \Selectwin\Model\GetTransaction200ResponseReceivables
      */
     public function getReceivables()
     {
@@ -1213,7 +1474,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets receivables
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseReceivablesInner[] $receivables receivables
+     * @param \Selectwin\Model\GetTransaction200ResponseReceivables $receivables receivables
      *
      * @return self
      */
@@ -1230,7 +1491,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets splits
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseSplitsInner[]
+     * @return \Selectwin\Model\CreateTransaction201ResponseSplits
      */
     public function getSplits()
     {
@@ -1240,7 +1501,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets splits
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseSplitsInner[] $splits splits
+     * @param \Selectwin\Model\CreateTransaction201ResponseSplits $splits splits
      *
      * @return self
      */
@@ -1257,7 +1518,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets refunds
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseRefundsInner[]
+     * @return \Selectwin\Model\CreateTransaction201ResponseRefunds
      */
     public function getRefunds()
     {
@@ -1267,7 +1528,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets refunds
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseRefundsInner[] $refunds refunds
+     * @param \Selectwin\Model\CreateTransaction201ResponseRefunds $refunds refunds
      *
      * @return self
      */
@@ -1284,7 +1545,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets disputes
      *
-     * @return \Selectwin\Model\CreateTransaction201ResponseDisputesInner[]
+     * @return \Selectwin\Model\GetTransaction200ResponseDisputes
      */
     public function getDisputes()
     {
@@ -1294,7 +1555,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets disputes
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseDisputesInner[] $disputes disputes
+     * @param \Selectwin\Model\GetTransaction200ResponseDisputes $disputes disputes
      *
      * @return self
      */
@@ -1321,7 +1582,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets timeline
      *
-     * @param \Selectwin\Model\CreateTransaction201ResponseTimelineInner[] $timeline timeline
+     * @param \Selectwin\Model\CreateTransaction201ResponseTimelineInner[] $timeline History of the charge (status changes and notes), oldest first.
      *
      * @return self
      */
@@ -1365,7 +1626,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets metadata
      *
-     * @return mixed|null
+     * @return \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfMetadata|null
      */
     public function getMetadata()
     {
@@ -1375,21 +1636,14 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets metadata
      *
-     * @param mixed|null $metadata metadata
+     * @param \Selectwin\Model\CreateTransaction201ResponseCustomerAnyOfMetadata|null $metadata metadata
      *
      * @return self
      */
     public function setMetadata($metadata)
     {
         if (is_null($metadata)) {
-            array_push($this->openAPINullablesSetToNull, 'metadata');
-        } else {
-            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
-            $index = array_search('metadata', $nullablesSetToNull);
-            if ($index !== FALSE) {
-                unset($nullablesSetToNull[$index]);
-                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
-            }
+            throw new \InvalidArgumentException('non-nullable metadata cannot be null');
         }
         $this->container['metadata'] = $metadata;
 
@@ -1397,9 +1651,36 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     }
 
     /**
+     * Gets utm
+     *
+     * @return \Selectwin\Model\CreateTransaction201ResponseUtm
+     */
+    public function getUtm()
+    {
+        return $this->container['utm'];
+    }
+
+    /**
+     * Sets utm
+     *
+     * @param \Selectwin\Model\CreateTransaction201ResponseUtm $utm utm
+     *
+     * @return self
+     */
+    public function setUtm($utm)
+    {
+        if (is_null($utm)) {
+            throw new \InvalidArgumentException('non-nullable utm cannot be null');
+        }
+        $this->container['utm'] = $utm;
+
+        return $this;
+    }
+
+    /**
      * Gets processing_time_ms
      *
-     * @return int
+     * @return \Selectwin\Model\GetTransaction200ResponseProcessingTimeMs
      */
     public function getProcessingTimeMs()
     {
@@ -1409,7 +1690,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets processing_time_ms
      *
-     * @param int $processing_time_ms processing_time_ms
+     * @param \Selectwin\Model\GetTransaction200ResponseProcessingTimeMs $processing_time_ms processing_time_ms
      *
      * @return self
      */
@@ -1436,7 +1717,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets updated_at
      *
-     * @param string $updated_at updated_at
+     * @param string $updated_at When the resource was last updated (ISO 8601, UTC).
      *
      * @return self
      */
@@ -1463,7 +1744,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */
@@ -1517,7 +1798,7 @@ class GetTransaction200Response implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets _links
      *
-     * @param array<string,\Selectwin\Model\ListCustomers200ResponseDataInnerLinksValue>|null $_links _links
+     * @param array<string,\Selectwin\Model\ListCustomers200ResponseDataInnerLinksValue>|null $_links Links to related operations, keyed by action (`self`, `create`, `update`, `delete`, `list`…).
      *
      * @return self
      */

@@ -38,7 +38,7 @@ final class CouponsResource extends AbstractResource
 
     public function patch(string $id, array|object $body)
     {
-        return $this->call(fn () => $this->api->patchCoupon($id, $this->model($body, \Selectwin\Model\UpdateCouponRequest::class)));
+        return $this->call(fn () => $this->api->patchCoupon($id, $this->model($body, \Selectwin\Model\PatchCouponRequest::class)));
     }
 
     public function update(string $id, array|object $body)

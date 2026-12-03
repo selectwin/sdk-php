@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -72,6 +72,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
         'description' => 'string',
         'external_reference' => 'string',
         'metadata' => 'array<string,mixed>',
+        'utm' => 'array<string,mixed>',
         'source' => 'string'
     ];
 
@@ -97,6 +98,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
         'description' => null,
         'external_reference' => null,
         'metadata' => null,
+        'utm' => null,
         'source' => null
     ];
 
@@ -120,6 +122,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
         'description' => false,
         'external_reference' => false,
         'metadata' => false,
+        'utm' => false,
         'source' => false
     ];
 
@@ -223,6 +226,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
         'description' => 'description',
         'external_reference' => 'externalReference',
         'metadata' => 'metadata',
+        'utm' => 'utm',
         'source' => 'source'
     ];
 
@@ -246,6 +250,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
         'description' => 'setDescription',
         'external_reference' => 'setExternalReference',
         'metadata' => 'setMetadata',
+        'utm' => 'setUtm',
         'source' => 'setSource'
     ];
 
@@ -269,6 +274,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
         'description' => 'getDescription',
         'external_reference' => 'getExternalReference',
         'metadata' => 'getMetadata',
+        'utm' => 'getUtm',
         'source' => 'getSource'
     ];
 
@@ -343,6 +349,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
         $this->setIfExists('description', $data ?? [], null);
         $this->setIfExists('external_reference', $data ?? [], null);
         $this->setIfExists('metadata', $data ?? [], null);
+        $this->setIfExists('utm', $data ?? [], null);
         $this->setIfExists('source', $data ?? [], null);
     }
 
@@ -446,7 +453,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets amount
      *
-     * @param int $amount amount
+     * @param int $amount Amount in cents, before discounts (minimum 500 = R$ 5,00). With `items[]`, it must equal the sum of `unitPrice × quantity`.
      *
      * @return self
      */
@@ -562,7 +569,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets items
      *
-     * @param \Selectwin\Model\CreateTransactionRequestItemsInner[]|null $items items
+     * @param \Selectwin\Model\CreateTransactionRequestItemsInner[]|null $items Cart items (up to 100).
      *
      * @return self
      */
@@ -593,7 +600,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets discounts
      *
-     * @param \Selectwin\Model\CreateTransactionRequestDiscountsInner[]|null $discounts discounts
+     * @param \Selectwin\Model\CreateTransactionRequestDiscountsInner[]|null $discounts Coupon codes from your catalog (up to 20), applied in order.
      *
      * @return self
      */
@@ -624,7 +631,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets splits
      *
-     * @param \Selectwin\Model\CreateTransactionRequestSplitsInner[]|null $splits splits
+     * @param \Selectwin\Model\CreateTransactionRequestSplitsInner[]|null $splits Shares of this charge routed to other accounts (up to 10).
      *
      * @return self
      */
@@ -655,7 +662,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets on_behalf_of
      *
-     * @param string|null $on_behalf_of Public identifier (prefix_value)
+     * @param string|null $on_behalf_of Marketplace: charge ON this sub-account of yours — it becomes the merchant of record and your platform fee is collected as a split. Absent = you are the merchant.
      *
      * @return self
      */
@@ -714,7 +721,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets shipping
      *
-     * @param array<string,mixed>|null $shipping shipping
+     * @param array<string,mixed>|null $shipping Shipping snapshot (free JSON): stored as sent and echoed back on read.
      *
      * @return self
      */
@@ -768,7 +775,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets description
      *
-     * @param string|null $description description
+     * @param string|null $description Free-text note, stored in `metadata.description`.
      *
      * @return self
      */
@@ -799,7 +806,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets external_reference
      *
-     * @param string|null $external_reference external_reference
+     * @param string|null $external_reference Your own identifier for the charge (e.g. your order number), echoed back.
      *
      * @return self
      */
@@ -830,7 +837,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets metadata
      *
-     * @param array<string,mixed>|null $metadata metadata
+     * @param array<string,mixed>|null $metadata Free JSON object — at most 50 keys, keys up to 40 characters, each value up to 500 characters (its JSON, when not a string), the whole object up to 8192 bytes as JSON.
      *
      * @return self
      */
@@ -840,6 +847,33 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
             throw new \InvalidArgumentException('non-nullable metadata cannot be null');
         }
         $this->container['metadata'] = $metadata;
+
+        return $this;
+    }
+
+    /**
+     * Gets utm
+     *
+     * @return array<string,mixed>|null
+     */
+    public function getUtm()
+    {
+        return $this->container['utm'];
+    }
+
+    /**
+     * Sets utm
+     *
+     * @param array<string,mixed>|null $utm Marketing attribution of the sale: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` (or `source`, `medium`…).
+     *
+     * @return self
+     */
+    public function setUtm($utm)
+    {
+        if (is_null($utm)) {
+            throw new \InvalidArgumentException('non-nullable utm cannot be null');
+        }
+        $this->container['utm'] = $utm;
 
         return $this;
     }
@@ -857,7 +891,7 @@ class CreateTransactionRequest implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets source
      *
-     * @param string|null $source source
+     * @param string|null $source Where the sale came from (free text, up to 20 characters). `platform-billing`, `subscription` and `upsell` are reserved.
      *
      * @return self
      */

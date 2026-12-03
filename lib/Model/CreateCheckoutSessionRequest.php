@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -65,9 +65,9 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         'address' => 'array<string,mixed>',
         'client' => 'array<string,mixed>',
         'cookies' => 'array<string,mixed>',
-        'coupons' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]',
-        'payment_methods' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]',
-        'redirect_urls' => 'array<string,mixed>',
+        'coupons' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]',
+        'payment_methods' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]',
+        'redirect_urls' => 'array<string,\Selectwin\Model\CreateCheckoutSessionRequestRedirectUrlsValue>',
         'shipping_delivery' => 'array<string,mixed>',
         'source' => 'string',
         'language' => 'string',
@@ -82,7 +82,8 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         'integration_id' => 'string',
         'external_transaction_id' => 'string',
         'on_behalf_of' => 'string',
-        'ambient' => 'string'
+        'ambient' => 'string',
+        'installments' => '\Selectwin\Model\CreateCheckoutSessionRequestInstallments'
     ];
 
     /**
@@ -117,7 +118,8 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         'integration_id' => null,
         'external_transaction_id' => null,
         'on_behalf_of' => null,
-        'ambient' => null
+        'ambient' => null,
+        'installments' => null
     ];
 
     /**
@@ -150,7 +152,8 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         'integration_id' => false,
         'external_transaction_id' => false,
         'on_behalf_of' => false,
-        'ambient' => false
+        'ambient' => false,
+        'installments' => false
     ];
 
     /**
@@ -263,7 +266,8 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         'integration_id' => 'integrationId',
         'external_transaction_id' => 'externalTransactionId',
         'on_behalf_of' => 'onBehalfOf',
-        'ambient' => 'ambient'
+        'ambient' => 'ambient',
+        'installments' => 'installments'
     ];
 
     /**
@@ -296,7 +300,8 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         'integration_id' => 'setIntegrationId',
         'external_transaction_id' => 'setExternalTransactionId',
         'on_behalf_of' => 'setOnBehalfOf',
-        'ambient' => 'setAmbient'
+        'ambient' => 'setAmbient',
+        'installments' => 'setInstallments'
     ];
 
     /**
@@ -329,7 +334,8 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         'integration_id' => 'getIntegrationId',
         'external_transaction_id' => 'getExternalTransactionId',
         'on_behalf_of' => 'getOnBehalfOf',
-        'ambient' => 'getAmbient'
+        'ambient' => 'getAmbient',
+        'installments' => 'getInstallments'
     ];
 
     /**
@@ -429,6 +435,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         $this->setIfExists('external_transaction_id', $data ?? [], null);
         $this->setIfExists('on_behalf_of', $data ?? [], null);
         $this->setIfExists('ambient', $data ?? [], null);
+        $this->setIfExists('installments', $data ?? [], null);
     }
 
     /**
@@ -457,6 +464,10 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     public function listInvalidProperties()
     {
         $invalidProperties = [];
+
+        if (!is_null($this->container['expires_at']) && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $this->container['expires_at'])) {
+            $invalidProperties[] = "invalid value for 'expires_at', must be conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.";
+        }
 
         if (!is_null($this->container['source']) && (mb_strlen($this->container['source']) > 20)) {
             $invalidProperties[] = "invalid value for 'source', the character length must be smaller than or equal to 20.";
@@ -539,7 +550,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets items
      *
-     * @param array<string,mixed>[]|null $items items
+     * @param array<string,mixed>[]|null $items The cart: one object per line (`id` of the variant, `quantity`…). Validated against your catalog when the session is submitted for payment.
      *
      * @return self
      */
@@ -566,7 +577,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets line_items
      *
-     * @param array<string,mixed>[]|null $line_items line_items
+     * @param array<string,mixed>[]|null $line_items Alias of `items`.
      *
      * @return self
      */
@@ -593,7 +604,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets expires_at
      *
-     * @param \DateTime|null $expires_at expires_at
+     * @param \DateTime|null $expires_at When the session expires; derived from your settings when omitted.
      *
      * @return self
      */
@@ -602,6 +613,11 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
         if (is_null($expires_at)) {
             throw new \InvalidArgumentException('non-nullable expires_at cannot be null');
         }
+
+        if ((!preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", ObjectSerializer::toString($expires_at)))) {
+            throw new \InvalidArgumentException("invalid value for \$expires_at when calling CreateCheckoutSessionRequest., must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+
         $this->container['expires_at'] = $expires_at;
 
         return $this;
@@ -620,7 +636,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets customer
      *
-     * @param array<string,mixed>|null $customer customer
+     * @param array<string,mixed>|null $customer The buyer, as filled in so far (free JSON).
      *
      * @return self
      */
@@ -647,7 +663,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets address
      *
-     * @param array<string,mixed>|null $address address
+     * @param array<string,mixed>|null $address The address, as filled in so far (free JSON).
      *
      * @return self
      */
@@ -674,7 +690,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets client
      *
-     * @param array<string,mixed>|null $client client
+     * @param array<string,mixed>|null $client Client data, including the UTM of the first visit (free JSON; immutable after the first initialization).
      *
      * @return self
      */
@@ -701,7 +717,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets cookies
      *
-     * @param array<string,mixed>|null $cookies cookies
+     * @param array<string,mixed>|null $cookies Tracking cookies of the buyer, keyed by cookie name (`_fbp`, `_fbc`, `_ga`, `gclid`…), for pixel attribution.
      *
      * @return self
      */
@@ -718,7 +734,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Gets coupons
      *
-     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]|null
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]|null
      */
     public function getCoupons()
     {
@@ -728,7 +744,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets coupons
      *
-     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]|null $coupons coupons
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]|null $coupons Coupons applied: codes, or objects with `code`.
      *
      * @return self
      */
@@ -745,7 +761,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Gets payment_methods
      *
-     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]|null
+     * @return \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]|null
      */
     public function getPaymentMethods()
     {
@@ -755,7 +771,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets payment_methods
      *
-     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesInner[]|null $payment_methods payment_methods
+     * @param \Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerItemsInnerImagesAnyOfInner[]|null $payment_methods Payment methods offered in this session.
      *
      * @return self
      */
@@ -772,7 +788,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Gets redirect_urls
      *
-     * @return array<string,mixed>|null
+     * @return array<string,\Selectwin\Model\CreateCheckoutSessionRequestRedirectUrlsValue>|null
      */
     public function getRedirectUrls()
     {
@@ -782,7 +798,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets redirect_urls
      *
-     * @param array<string,mixed>|null $redirect_urls redirect_urls
+     * @param array<string,\Selectwin\Model\CreateCheckoutSessionRequestRedirectUrlsValue>|null $redirect_urls Where the buyer is sent after the payment, by outcome (`paid`, `refused`, `pending`): `https://` URLs; empty or `null` = not set.
      *
      * @return self
      */
@@ -809,7 +825,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets shipping_delivery
      *
-     * @param array<string,mixed>|null $shipping_delivery shipping_delivery
+     * @param array<string,mixed>|null $shipping_delivery The shipping option chosen (free JSON).
      *
      * @return self
      */
@@ -836,7 +852,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets source
      *
-     * @param string|null $source source
+     * @param string|null $source Where the session came from (free text, up to 20 characters). `platform-billing`, `subscription` and `upsell` are reserved.
      *
      * @return self
      */
@@ -867,7 +883,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets language
      *
-     * @param string|null $language language
+     * @param string|null $language Language of the buyer (e.g. `pt-BR`).
      *
      * @return self
      */
@@ -898,7 +914,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets timezone
      *
-     * @param string|null $timezone timezone
+     * @param string|null $timezone Time zone of the buyer (e.g. `America/Sao_Paulo`).
      *
      * @return self
      */
@@ -929,7 +945,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets total_amount
      *
-     * @param int|null $total_amount total_amount
+     * @param int|null $total_amount Cart total, in cents.
      *
      * @return self
      */
@@ -961,7 +977,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets total_discount
      *
-     * @param int|null $total_discount total_discount
+     * @param int|null $total_discount Total discount, in cents.
      *
      * @return self
      */
@@ -993,7 +1009,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets total_shipping
      *
-     * @param int|null $total_shipping total_shipping
+     * @param int|null $total_shipping Shipping total, in cents.
      *
      * @return self
      */
@@ -1025,7 +1041,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets total_tax
      *
-     * @param int|null $total_tax total_tax
+     * @param int|null $total_tax Tax total, in cents.
      *
      * @return self
      */
@@ -1057,7 +1073,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets utm
      *
-     * @param array<string,mixed>|null $utm utm
+     * @param array<string,mixed>|null $utm Marketing attribution (`source`, `medium`, `campaign`, `content`, `term`). Captured once; immutable on update.
      *
      * @return self
      */
@@ -1084,7 +1100,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets metadata
      *
-     * @param array<string,mixed>|null $metadata metadata
+     * @param array<string,mixed>|null $metadata Your key-value metadata.
      *
      * @return self
      */
@@ -1111,7 +1127,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets integration_type
      *
-     * @param string|null $integration_type integration_type
+     * @param string|null $integration_type Type of the integration the session belongs to (e.g. `woocommerce`).
      *
      * @return self
      */
@@ -1142,7 +1158,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets integration_id
      *
-     * @param string|null $integration_id integration_id
+     * @param string|null $integration_id Public id of that integration.
      *
      * @return self
      */
@@ -1173,7 +1189,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets external_transaction_id
      *
-     * @param string|null $external_transaction_id external_transaction_id
+     * @param string|null $external_transaction_id Your own order id for this session.
      *
      * @return self
      */
@@ -1204,7 +1220,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets on_behalf_of
      *
-     * @param string|null $on_behalf_of Public identifier (prefix_value)
+     * @param string|null $on_behalf_of Marketplace: the charge this session settles is made ON this sub-account of yours (it becomes the merchant of record); your platform fee is collected as a split.
      *
      * @return self
      */
@@ -1236,7 +1252,7 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets ambient
      *
-     * @param string|null $ambient ambient
+     * @param string|null $ambient Accepted for compatibility; the environment always comes from your credential.
      *
      * @return self
      */
@@ -1256,6 +1272,33 @@ class CreateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
             );
         }
         $this->container['ambient'] = $ambient;
+
+        return $this;
+    }
+
+    /**
+     * Gets installments
+     *
+     * @return \Selectwin\Model\CreateCheckoutSessionRequestInstallments|null
+     */
+    public function getInstallments()
+    {
+        return $this->container['installments'];
+    }
+
+    /**
+     * Sets installments
+     *
+     * @param \Selectwin\Model\CreateCheckoutSessionRequestInstallments|null $installments installments
+     *
+     * @return self
+     */
+    public function setInstallments($installments)
+    {
+        if (is_null($installments)) {
+            throw new \InvalidArgumentException('non-nullable installments cannot be null');
+        }
+        $this->container['installments'] = $installments;
 
         return $this;
     }

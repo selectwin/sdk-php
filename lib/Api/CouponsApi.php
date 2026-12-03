@@ -12,7 +12,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -150,15 +150,16 @@ class CouponsApi
      * Create a coupon
      *
      * @param  \Selectwin\Model\CreateCouponRequest $create_coupon_request create_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function createCoupon($create_coupon_request, string $contentType = self::contentTypes['createCoupon'][0])
+    public function createCoupon($create_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCoupon'][0])
     {
-        list($response) = $this->createCouponWithHttpInfo($create_coupon_request, $contentType);
+        list($response) = $this->createCouponWithHttpInfo($create_coupon_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -168,15 +169,16 @@ class CouponsApi
      * Create a coupon
      *
      * @param  \Selectwin\Model\CreateCouponRequest $create_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function createCouponWithHttpInfo($create_coupon_request, string $contentType = self::contentTypes['createCoupon'][0])
+    public function createCouponWithHttpInfo($create_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCoupon'][0])
     {
-        $request = $this->createCouponRequest($create_coupon_request, $contentType);
+        $request = $this->createCouponRequest($create_coupon_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -204,7 +206,7 @@ class CouponsApi
             switch($statusCode) {
                 case 201:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $request,
                         $response,
                     );
@@ -262,7 +264,7 @@ class CouponsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                '\Selectwin\Model\CreateCoupon201Response',
                 $request,
                 $response,
             );
@@ -271,7 +273,7 @@ class CouponsApi
                 case 201:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -337,14 +339,15 @@ class CouponsApi
      * Create a coupon
      *
      * @param  \Selectwin\Model\CreateCouponRequest $create_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCouponAsync($create_coupon_request, string $contentType = self::contentTypes['createCoupon'][0])
+    public function createCouponAsync($create_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCoupon'][0])
     {
-        return $this->createCouponAsyncWithHttpInfo($create_coupon_request, $contentType)
+        return $this->createCouponAsyncWithHttpInfo($create_coupon_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -358,15 +361,16 @@ class CouponsApi
      * Create a coupon
      *
      * @param  \Selectwin\Model\CreateCouponRequest $create_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function createCouponAsyncWithHttpInfo($create_coupon_request, string $contentType = self::contentTypes['createCoupon'][0])
+    public function createCouponAsyncWithHttpInfo($create_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCoupon'][0])
     {
-        $returnType = '\Selectwin\Model\ListCoupons200ResponseDataInner';
-        $request = $this->createCouponRequest($create_coupon_request, $contentType);
+        $returnType = '\Selectwin\Model\CreateCoupon201Response';
+        $request = $this->createCouponRequest($create_coupon_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -408,12 +412,13 @@ class CouponsApi
      * Create request for operation 'createCoupon'
      *
      * @param  \Selectwin\Model\CreateCouponRequest $create_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['createCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function createCouponRequest($create_coupon_request, string $contentType = self::contentTypes['createCoupon'][0])
+    public function createCouponRequest($create_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['createCoupon'][0])
     {
 
         // verify the required parameter 'create_coupon_request' is set
@@ -423,6 +428,10 @@ class CouponsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CouponsApi.createCoupon, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/coupons';
         $formParams = [];
@@ -432,6 +441,10 @@ class CouponsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -510,15 +523,16 @@ class CouponsApi
      * Delete a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\DeleteCoupon200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function deleteCoupon($coupon_id, string $contentType = self::contentTypes['deleteCoupon'][0])
+    public function deleteCoupon($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCoupon'][0])
     {
-        list($response) = $this->deleteCouponWithHttpInfo($coupon_id, $contentType);
+        list($response) = $this->deleteCouponWithHttpInfo($coupon_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -528,15 +542,16 @@ class CouponsApi
      * Delete a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\DeleteCoupon200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function deleteCouponWithHttpInfo($coupon_id, string $contentType = self::contentTypes['deleteCoupon'][0])
+    public function deleteCouponWithHttpInfo($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCoupon'][0])
     {
-        $request = $this->deleteCouponRequest($coupon_id, $contentType);
+        $request = $this->deleteCouponRequest($coupon_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -669,14 +684,15 @@ class CouponsApi
      * Delete a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCouponAsync($coupon_id, string $contentType = self::contentTypes['deleteCoupon'][0])
+    public function deleteCouponAsync($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCoupon'][0])
     {
-        return $this->deleteCouponAsyncWithHttpInfo($coupon_id, $contentType)
+        return $this->deleteCouponAsyncWithHttpInfo($coupon_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -690,15 +706,16 @@ class CouponsApi
      * Delete a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function deleteCouponAsyncWithHttpInfo($coupon_id, string $contentType = self::contentTypes['deleteCoupon'][0])
+    public function deleteCouponAsyncWithHttpInfo($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCoupon'][0])
     {
         $returnType = '\Selectwin\Model\DeleteCoupon200Response';
-        $request = $this->deleteCouponRequest($coupon_id, $contentType);
+        $request = $this->deleteCouponRequest($coupon_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -740,12 +757,13 @@ class CouponsApi
      * Create request for operation 'deleteCoupon'
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['deleteCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function deleteCouponRequest($coupon_id, string $contentType = self::contentTypes['deleteCoupon'][0])
+    public function deleteCouponRequest($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['deleteCoupon'][0])
     {
 
         // verify the required parameter 'coupon_id' is set
@@ -758,6 +776,10 @@ class CouponsApi
             throw new \InvalidArgumentException("invalid value for \"coupon_id\" when calling CouponsApi.deleteCoupon, must conform to the pattern /^(dis|coup)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CouponsApi.deleteCoupon, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/coupons/{couponId}';
         $formParams = [];
@@ -767,6 +789,10 @@ class CouponsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($coupon_id !== null) {
@@ -846,15 +872,16 @@ class CouponsApi
      * Retrieve a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function getCoupon($coupon_id, string $contentType = self::contentTypes['getCoupon'][0])
+    public function getCoupon($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCoupon'][0])
     {
-        list($response) = $this->getCouponWithHttpInfo($coupon_id, $contentType);
+        list($response) = $this->getCouponWithHttpInfo($coupon_id, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -864,15 +891,16 @@ class CouponsApi
      * Retrieve a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function getCouponWithHttpInfo($coupon_id, string $contentType = self::contentTypes['getCoupon'][0])
+    public function getCouponWithHttpInfo($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCoupon'][0])
     {
-        $request = $this->getCouponRequest($coupon_id, $contentType);
+        $request = $this->getCouponRequest($coupon_id, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -900,7 +928,7 @@ class CouponsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $request,
                         $response,
                     );
@@ -946,7 +974,7 @@ class CouponsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                '\Selectwin\Model\CreateCoupon201Response',
                 $request,
                 $response,
             );
@@ -955,7 +983,7 @@ class CouponsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -1005,14 +1033,15 @@ class CouponsApi
      * Retrieve a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCouponAsync($coupon_id, string $contentType = self::contentTypes['getCoupon'][0])
+    public function getCouponAsync($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCoupon'][0])
     {
-        return $this->getCouponAsyncWithHttpInfo($coupon_id, $contentType)
+        return $this->getCouponAsyncWithHttpInfo($coupon_id, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1026,15 +1055,16 @@ class CouponsApi
      * Retrieve a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function getCouponAsyncWithHttpInfo($coupon_id, string $contentType = self::contentTypes['getCoupon'][0])
+    public function getCouponAsyncWithHttpInfo($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCoupon'][0])
     {
-        $returnType = '\Selectwin\Model\ListCoupons200ResponseDataInner';
-        $request = $this->getCouponRequest($coupon_id, $contentType);
+        $returnType = '\Selectwin\Model\CreateCoupon201Response';
+        $request = $this->getCouponRequest($coupon_id, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1076,12 +1106,13 @@ class CouponsApi
      * Create request for operation 'getCoupon'
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['getCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function getCouponRequest($coupon_id, string $contentType = self::contentTypes['getCoupon'][0])
+    public function getCouponRequest($coupon_id, $x_selectwin_account = null, string $contentType = self::contentTypes['getCoupon'][0])
     {
 
         // verify the required parameter 'coupon_id' is set
@@ -1094,6 +1125,10 @@ class CouponsApi
             throw new \InvalidArgumentException("invalid value for \"coupon_id\" when calling CouponsApi.getCoupon, must conform to the pattern /^(dis|coup)_.+$/.");
         }
         
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CouponsApi.getCoupon, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/coupons/{couponId}';
         $formParams = [];
@@ -1103,6 +1138,10 @@ class CouponsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($coupon_id !== null) {
@@ -1181,29 +1220,30 @@ class CouponsApi
      *
      * List coupons
      *
-     * @param  int|null $limit limit (optional, default to 20)
-     * @param  int|null $offset offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange daterange (optional)
-     * @param  \DateTime|null $daterangegt daterangegt (optional)
-     * @param  \DateTime|null $daterangegte daterangegte (optional)
-     * @param  \DateTime|null $daterangelt daterangelt (optional)
-     * @param  \DateTime|null $daterangelte daterangelte (optional)
-     * @param  string|null $id Public identifier (dis_/coup_…) (optional)
-     * @param  string|null $name name (optional)
-     * @param  string|null $code code (optional)
-     * @param  string|null $type type (optional)
-     * @param  string|null $status status (optional)
-     * @param  string|null $dir dir (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this coupon. (optional)
+     * @param  string|null $name Coupons whose name contains this text. (optional)
+     * @param  string|null $code Only the coupon with this code. (optional)
+     * @param  string|null $type Only coupons of this type. (optional)
+     * @param  string|null $status &#x60;active&#x60; (enabled) or &#x60;inactive&#x60; (disabled). (optional)
+     * @param  string|null $dir Order by creation date. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCoupons'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ListCoupons200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function listCoupons($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, string $contentType = self::contentTypes['listCoupons'][0])
+    public function listCoupons($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCoupons'][0])
     {
-        list($response) = $this->listCouponsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $contentType);
+        list($response) = $this->listCouponsWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1212,29 +1252,30 @@ class CouponsApi
      *
      * List coupons
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (dis_/coup_…) (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $code (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $dir (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this coupon. (optional)
+     * @param  string|null $name Coupons whose name contains this text. (optional)
+     * @param  string|null $code Only the coupon with this code. (optional)
+     * @param  string|null $type Only coupons of this type. (optional)
+     * @param  string|null $status &#x60;active&#x60; (enabled) or &#x60;inactive&#x60; (disabled). (optional)
+     * @param  string|null $dir Order by creation date. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCoupons'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ListCoupons200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function listCouponsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, string $contentType = self::contentTypes['listCoupons'][0])
+    public function listCouponsWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCoupons'][0])
     {
-        $request = $this->listCouponsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $contentType);
+        $request = $this->listCouponsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1352,28 +1393,29 @@ class CouponsApi
      *
      * List coupons
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (dis_/coup_…) (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $code (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $dir (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this coupon. (optional)
+     * @param  string|null $name Coupons whose name contains this text. (optional)
+     * @param  string|null $code Only the coupon with this code. (optional)
+     * @param  string|null $type Only coupons of this type. (optional)
+     * @param  string|null $status &#x60;active&#x60; (enabled) or &#x60;inactive&#x60; (disabled). (optional)
+     * @param  string|null $dir Order by creation date. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCoupons'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCouponsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, string $contentType = self::contentTypes['listCoupons'][0])
+    public function listCouponsAsync($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCoupons'][0])
     {
-        return $this->listCouponsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $contentType)
+        return $this->listCouponsAsyncWithHttpInfo($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1386,29 +1428,30 @@ class CouponsApi
      *
      * List coupons
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (dis_/coup_…) (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $code (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $dir (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this coupon. (optional)
+     * @param  string|null $name Coupons whose name contains this text. (optional)
+     * @param  string|null $code Only the coupon with this code. (optional)
+     * @param  string|null $type Only coupons of this type. (optional)
+     * @param  string|null $status &#x60;active&#x60; (enabled) or &#x60;inactive&#x60; (disabled). (optional)
+     * @param  string|null $dir Order by creation date. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCoupons'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function listCouponsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, string $contentType = self::contentTypes['listCoupons'][0])
+    public function listCouponsAsyncWithHttpInfo($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCoupons'][0])
     {
         $returnType = '\Selectwin\Model\ListCoupons200Response';
-        $request = $this->listCouponsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $contentType);
+        $request = $this->listCouponsRequest($limit, $offset, $sort, $daterange, $daterangegt, $daterangegte, $daterangelt, $daterangelte, $id, $name, $code, $type, $status, $dir, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1449,26 +1492,27 @@ class CouponsApi
     /**
      * Create request for operation 'listCoupons'
      *
-     * @param  int|null $limit (optional, default to 20)
-     * @param  int|null $offset (optional, default to 0)
+     * @param  int|null $limit Page size (items per page). (optional, default to 20)
+     * @param  int|null $offset Offset of the first item (0-based). (optional, default to 0)
      * @param  string|null $sort Sort expression, e.g. \&quot;-createdAt\&quot; (optional)
-     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange (optional)
-     * @param  \DateTime|null $daterangegt (optional)
-     * @param  \DateTime|null $daterangegte (optional)
-     * @param  \DateTime|null $daterangelt (optional)
-     * @param  \DateTime|null $daterangelte (optional)
-     * @param  string|null $id Public identifier (dis_/coup_…) (optional)
-     * @param  string|null $name (optional)
-     * @param  string|null $code (optional)
-     * @param  string|null $type (optional)
-     * @param  string|null $status (optional)
-     * @param  string|null $dir (optional)
+     * @param  \Selectwin\Model\ListCustomersDaterangeParameter|null $daterange Created on this calendar day (&#x60;YYYY-MM-DD&#x60;) or at this instant. (optional)
+     * @param  \DateTime|null $daterangegt Created after this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangegte Created at or after this instant (inclusive). (optional)
+     * @param  \DateTime|null $daterangelt Created before this instant (exclusive). (optional)
+     * @param  \DateTime|null $daterangelte Created at or before this instant (inclusive). (optional)
+     * @param  string|null $id Only this coupon. (optional)
+     * @param  string|null $name Coupons whose name contains this text. (optional)
+     * @param  string|null $code Only the coupon with this code. (optional)
+     * @param  string|null $type Only coupons of this type. (optional)
+     * @param  string|null $status &#x60;active&#x60; (enabled) or &#x60;inactive&#x60; (disabled). (optional)
+     * @param  string|null $dir Order by creation date. (optional)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['listCoupons'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function listCouponsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, string $contentType = self::contentTypes['listCoupons'][0])
+    public function listCouponsRequest($limit = 20, $offset = 0, $sort = null, $daterange = null, $daterangegt = null, $daterangegte = null, $daterangelt = null, $daterangelte = null, $id = null, $name = null, $code = null, $type = null, $status = null, $dir = null, $x_selectwin_account = null, string $contentType = self::contentTypes['listCoupons'][0])
     {
 
         if ($limit !== null && $limit > 50) {
@@ -1484,10 +1528,22 @@ class CouponsApi
         
 
 
-
-
-
-
+        if ($daterangegt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegt\" when calling CouponsApi.listCoupons, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangegte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangegte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangegte\" when calling CouponsApi.listCoupons, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelt !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelt)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelt\" when calling CouponsApi.listCoupons, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
+        if ($daterangelte !== null && !preg_match("/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/", $daterangelte)) {
+            throw new \InvalidArgumentException("invalid value for \"daterangelte\" when calling CouponsApi.listCoupons, must conform to the pattern /^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$/.");
+        }
+        
         if ($id !== null && !preg_match("/^(dis|coup)_.+$/", $id)) {
             throw new \InvalidArgumentException("invalid value for \"id\" when calling CouponsApi.listCoupons, must conform to the pattern /^(dis|coup)_.+$/.");
         }
@@ -1503,6 +1559,10 @@ class CouponsApi
 
 
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CouponsApi.listCoupons, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/coupons';
         $formParams = [];
@@ -1638,6 +1698,10 @@ class CouponsApi
             false // required
         ) ?? []);
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 
@@ -1709,16 +1773,17 @@ class CouponsApi
      * Update a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
-     * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request update_coupon_request (required)
+     * @param  \Selectwin\Model\PatchCouponRequest $patch_coupon_request patch_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['patchCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function patchCoupon($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['patchCoupon'][0])
+    public function patchCoupon($coupon_id, $patch_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['patchCoupon'][0])
     {
-        list($response) = $this->patchCouponWithHttpInfo($coupon_id, $update_coupon_request, $contentType);
+        list($response) = $this->patchCouponWithHttpInfo($coupon_id, $patch_coupon_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -1728,16 +1793,17 @@ class CouponsApi
      * Update a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
-     * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  \Selectwin\Model\PatchCouponRequest $patch_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['patchCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function patchCouponWithHttpInfo($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['patchCoupon'][0])
+    public function patchCouponWithHttpInfo($coupon_id, $patch_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['patchCoupon'][0])
     {
-        $request = $this->patchCouponRequest($coupon_id, $update_coupon_request, $contentType);
+        $request = $this->patchCouponRequest($coupon_id, $patch_coupon_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -1765,7 +1831,7 @@ class CouponsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $request,
                         $response,
                     );
@@ -1829,7 +1895,7 @@ class CouponsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                '\Selectwin\Model\CreateCoupon201Response',
                 $request,
                 $response,
             );
@@ -1838,7 +1904,7 @@ class CouponsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -1912,15 +1978,16 @@ class CouponsApi
      * Update a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
-     * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  \Selectwin\Model\PatchCouponRequest $patch_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['patchCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function patchCouponAsync($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['patchCoupon'][0])
+    public function patchCouponAsync($coupon_id, $patch_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['patchCoupon'][0])
     {
-        return $this->patchCouponAsyncWithHttpInfo($coupon_id, $update_coupon_request, $contentType)
+        return $this->patchCouponAsyncWithHttpInfo($coupon_id, $patch_coupon_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -1934,16 +2001,17 @@ class CouponsApi
      * Update a coupon
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
-     * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  \Selectwin\Model\PatchCouponRequest $patch_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['patchCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function patchCouponAsyncWithHttpInfo($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['patchCoupon'][0])
+    public function patchCouponAsyncWithHttpInfo($coupon_id, $patch_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['patchCoupon'][0])
     {
-        $returnType = '\Selectwin\Model\ListCoupons200ResponseDataInner';
-        $request = $this->patchCouponRequest($coupon_id, $update_coupon_request, $contentType);
+        $returnType = '\Selectwin\Model\CreateCoupon201Response';
+        $request = $this->patchCouponRequest($coupon_id, $patch_coupon_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -1985,13 +2053,14 @@ class CouponsApi
      * Create request for operation 'patchCoupon'
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
-     * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  \Selectwin\Model\PatchCouponRequest $patch_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['patchCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function patchCouponRequest($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['patchCoupon'][0])
+    public function patchCouponRequest($coupon_id, $patch_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['patchCoupon'][0])
     {
 
         // verify the required parameter 'coupon_id' is set
@@ -2004,13 +2073,17 @@ class CouponsApi
             throw new \InvalidArgumentException("invalid value for \"coupon_id\" when calling CouponsApi.patchCoupon, must conform to the pattern /^(dis|coup)_.+$/.");
         }
         
-        // verify the required parameter 'update_coupon_request' is set
-        if ($update_coupon_request === null || (is_array($update_coupon_request) && count($update_coupon_request) === 0)) {
+        // verify the required parameter 'patch_coupon_request' is set
+        if ($patch_coupon_request === null || (is_array($patch_coupon_request) && count($patch_coupon_request) === 0)) {
             throw new \InvalidArgumentException(
-                'Missing the required parameter $update_coupon_request when calling patchCoupon'
+                'Missing the required parameter $patch_coupon_request when calling patchCoupon'
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CouponsApi.patchCoupon, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/coupons/{couponId}';
         $formParams = [];
@@ -2020,6 +2093,10 @@ class CouponsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($coupon_id !== null) {
@@ -2038,12 +2115,12 @@ class CouponsApi
         );
 
         // for model (json/xml)
-        if (isset($update_coupon_request)) {
+        if (isset($patch_coupon_request)) {
             if (stripos($headers['Content-Type'], 'application/json') !== false) {
                 # if Content-Type contains "application/json", json_encode the body
-                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($update_coupon_request));
+                $httpBody = \GuzzleHttp\Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($patch_coupon_request));
             } else {
-                $httpBody = $update_coupon_request;
+                $httpBody = $patch_coupon_request;
             }
         } elseif (count($formParams) > 0) {
             if ($multipart) {
@@ -2107,15 +2184,16 @@ class CouponsApi
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
      * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request update_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function updateCoupon($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['updateCoupon'][0])
+    public function updateCoupon($coupon_id, $update_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCoupon'][0])
     {
-        list($response) = $this->updateCouponWithHttpInfo($coupon_id, $update_coupon_request, $contentType);
+        list($response) = $this->updateCouponWithHttpInfo($coupon_id, $update_coupon_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2126,15 +2204,16 @@ class CouponsApi
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
      * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListCoupons200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateCoupon201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function updateCouponWithHttpInfo($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['updateCoupon'][0])
+    public function updateCouponWithHttpInfo($coupon_id, $update_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCoupon'][0])
     {
-        $request = $this->updateCouponRequest($coupon_id, $update_coupon_request, $contentType);
+        $request = $this->updateCouponRequest($coupon_id, $update_coupon_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2162,7 +2241,7 @@ class CouponsApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $request,
                         $response,
                     );
@@ -2226,7 +2305,7 @@ class CouponsApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                '\Selectwin\Model\CreateCoupon201Response',
                 $request,
                 $response,
             );
@@ -2235,7 +2314,7 @@ class CouponsApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListCoupons200ResponseDataInner',
+                        '\Selectwin\Model\CreateCoupon201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -2310,14 +2389,15 @@ class CouponsApi
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
      * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCouponAsync($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['updateCoupon'][0])
+    public function updateCouponAsync($coupon_id, $update_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCoupon'][0])
     {
-        return $this->updateCouponAsyncWithHttpInfo($coupon_id, $update_coupon_request, $contentType)
+        return $this->updateCouponAsyncWithHttpInfo($coupon_id, $update_coupon_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2332,15 +2412,16 @@ class CouponsApi
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
      * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function updateCouponAsyncWithHttpInfo($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['updateCoupon'][0])
+    public function updateCouponAsyncWithHttpInfo($coupon_id, $update_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCoupon'][0])
     {
-        $returnType = '\Selectwin\Model\ListCoupons200ResponseDataInner';
-        $request = $this->updateCouponRequest($coupon_id, $update_coupon_request, $contentType);
+        $returnType = '\Selectwin\Model\CreateCoupon201Response';
+        $request = $this->updateCouponRequest($coupon_id, $update_coupon_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2383,12 +2464,13 @@ class CouponsApi
      *
      * @param  string $coupon_id Public identifier (dis_/coup_…) (required)
      * @param  \Selectwin\Model\UpdateCouponRequest $update_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['updateCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function updateCouponRequest($coupon_id, $update_coupon_request, string $contentType = self::contentTypes['updateCoupon'][0])
+    public function updateCouponRequest($coupon_id, $update_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['updateCoupon'][0])
     {
 
         // verify the required parameter 'coupon_id' is set
@@ -2408,6 +2490,10 @@ class CouponsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CouponsApi.updateCoupon, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/coupons/{couponId}';
         $formParams = [];
@@ -2417,6 +2503,10 @@ class CouponsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
         // path params
         if ($coupon_id !== null) {
@@ -2503,15 +2593,16 @@ class CouponsApi
      * Validate a coupon against a cart (preview the discount)
      *
      * @param  \Selectwin\Model\ValidateCouponRequest $validate_coupon_request validate_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['validateCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return \Selectwin\Model\ValidateCoupon200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
-    public function validateCoupon($validate_coupon_request, string $contentType = self::contentTypes['validateCoupon'][0])
+    public function validateCoupon($validate_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['validateCoupon'][0])
     {
-        list($response) = $this->validateCouponWithHttpInfo($validate_coupon_request, $contentType);
+        list($response) = $this->validateCouponWithHttpInfo($validate_coupon_request, $x_selectwin_account, $contentType);
         return $response;
     }
 
@@ -2521,15 +2612,16 @@ class CouponsApi
      * Validate a coupon against a cart (preview the discount)
      *
      * @param  \Selectwin\Model\ValidateCouponRequest $validate_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['validateCoupon'] to see the possible values for this operation
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
      * @return array of \Selectwin\Model\ValidateCoupon200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
-    public function validateCouponWithHttpInfo($validate_coupon_request, string $contentType = self::contentTypes['validateCoupon'][0])
+    public function validateCouponWithHttpInfo($validate_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['validateCoupon'][0])
     {
-        $request = $this->validateCouponRequest($validate_coupon_request, $contentType);
+        $request = $this->validateCouponRequest($validate_coupon_request, $x_selectwin_account, $contentType);
 
         try {
             $options = $this->createHttpClientOption();
@@ -2662,14 +2754,15 @@ class CouponsApi
      * Validate a coupon against a cart (preview the discount)
      *
      * @param  \Selectwin\Model\ValidateCouponRequest $validate_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['validateCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function validateCouponAsync($validate_coupon_request, string $contentType = self::contentTypes['validateCoupon'][0])
+    public function validateCouponAsync($validate_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['validateCoupon'][0])
     {
-        return $this->validateCouponAsyncWithHttpInfo($validate_coupon_request, $contentType)
+        return $this->validateCouponAsyncWithHttpInfo($validate_coupon_request, $x_selectwin_account, $contentType)
             ->then(
                 function ($response) {
                     return $response[0];
@@ -2683,15 +2776,16 @@ class CouponsApi
      * Validate a coupon against a cart (preview the discount)
      *
      * @param  \Selectwin\Model\ValidateCouponRequest $validate_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['validateCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Promise\PromiseInterface
      */
-    public function validateCouponAsyncWithHttpInfo($validate_coupon_request, string $contentType = self::contentTypes['validateCoupon'][0])
+    public function validateCouponAsyncWithHttpInfo($validate_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['validateCoupon'][0])
     {
         $returnType = '\Selectwin\Model\ValidateCoupon200Response';
-        $request = $this->validateCouponRequest($validate_coupon_request, $contentType);
+        $request = $this->validateCouponRequest($validate_coupon_request, $x_selectwin_account, $contentType);
 
         return $this->client
             ->sendAsync($request, $this->createHttpClientOption())
@@ -2733,12 +2827,13 @@ class CouponsApi
      * Create request for operation 'validateCoupon'
      *
      * @param  \Selectwin\Model\ValidateCouponRequest $validate_coupon_request (required)
+     * @param  string|null $x_selectwin_account Marketplace platforms: the &#x60;id&#x60; (&#x60;bus_…&#x60;) of one of your sub-accounts. The operation runs on the sub-account (its data, balance, sales) with your API key; the response carries &#x60;merchant.isSubAccount: true&#x60;. Only with an API key and with your platform active; an account that is not your sub-account, or a platform that is not active, answers 401 &#x60;actingAccountInvalid&#x60;. (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['validateCoupon'] to see the possible values for this operation
      *
      * @throws \InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
-    public function validateCouponRequest($validate_coupon_request, string $contentType = self::contentTypes['validateCoupon'][0])
+    public function validateCouponRequest($validate_coupon_request, $x_selectwin_account = null, string $contentType = self::contentTypes['validateCoupon'][0])
     {
 
         // verify the required parameter 'validate_coupon_request' is set
@@ -2748,6 +2843,10 @@ class CouponsApi
             );
         }
 
+        if ($x_selectwin_account !== null && !preg_match("/^bus_[A-Za-z0-9]+$/", $x_selectwin_account)) {
+            throw new \InvalidArgumentException("invalid value for \"x_selectwin_account\" when calling CouponsApi.validateCoupon, must conform to the pattern /^bus_[A-Za-z0-9]+$/.");
+        }
+        
 
         $resourcePath = '/v1/coupons/validate';
         $formParams = [];
@@ -2757,6 +2856,10 @@ class CouponsApi
         $multipart = false;
 
 
+        // header params
+        if ($x_selectwin_account !== null) {
+            $headerParams['X-Selectwin-Account'] = ObjectSerializer::toHeaderValue($x_selectwin_account);
+        }
 
 
 

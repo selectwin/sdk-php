@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -60,23 +60,23 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     protected static $openAPITypes = [
         'name' => 'string',
         'description' => 'string',
-        'customer' => '\Selectwin\Model\CreateSubscriptionRequestCustomer',
+        'customer' => '\Selectwin\Model\CreateTransactionRequestCustomer',
         'items' => '\Selectwin\Model\CreateSubscriptionRequestItemsInner[]',
         'payment' => '\Selectwin\Model\CreateSubscriptionRequestPayment',
         'billing' => '\Selectwin\Model\CreateSubscriptionRequestBilling',
-        'frequency' => 'string',
-        'frequency_count' => 'int',
-        'exact_day' => 'int',
-        'free_trial' => '\Selectwin\Model\CreateSubscriptionRequestFreeTrial',
-        'start_date' => 'string',
-        'end_date' => 'string',
+        'frequency' => 'mixed',
+        'frequency_count' => 'mixed',
+        'exact_day' => 'mixed',
+        'start_date' => 'mixed',
+        'end_date' => 'mixed',
+        'free_trial' => 'mixed',
         'auto_renew' => 'bool',
         'external_reference' => 'string',
         'metadata' => 'array<string,mixed>',
-        'discounts' => '\Selectwin\Model\CreateTransactionRequestDiscountsInner[]',
+        'discounts' => '\Selectwin\Model\CreateSubscriptionRequestDiscountsInner[]',
         'splits' => '\Selectwin\Model\CreateSubscriptionRequestSplitsInner[]',
         'shipping' => 'array<string,mixed>',
-        'callback' => '\Selectwin\Model\CreateTransactionRequestCallback',
+        'callback' => '\Selectwin\Model\CreateSubscriptionRequestCallback',
         'geolocation' => 'array<string,mixed>',
         'session_id' => 'string',
         'integration_id' => 'string',
@@ -100,9 +100,9 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         'frequency' => null,
         'frequency_count' => null,
         'exact_day' => null,
-        'free_trial' => null,
         'start_date' => null,
         'end_date' => null,
+        'free_trial' => null,
         'auto_renew' => null,
         'external_reference' => null,
         'metadata' => null,
@@ -128,12 +128,12 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         'items' => false,
         'payment' => false,
         'billing' => false,
-        'frequency' => false,
-        'frequency_count' => false,
-        'exact_day' => false,
-        'free_trial' => false,
-        'start_date' => false,
-        'end_date' => false,
+        'frequency' => true,
+        'frequency_count' => true,
+        'exact_day' => true,
+        'start_date' => true,
+        'end_date' => true,
+        'free_trial' => true,
         'auto_renew' => false,
         'external_reference' => false,
         'metadata' => false,
@@ -242,9 +242,9 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         'frequency' => 'frequency',
         'frequency_count' => 'frequencyCount',
         'exact_day' => 'exactDay',
-        'free_trial' => 'freeTrial',
         'start_date' => 'startDate',
         'end_date' => 'endDate',
+        'free_trial' => 'freeTrial',
         'auto_renew' => 'autoRenew',
         'external_reference' => 'externalReference',
         'metadata' => 'metadata',
@@ -273,9 +273,9 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         'frequency' => 'setFrequency',
         'frequency_count' => 'setFrequencyCount',
         'exact_day' => 'setExactDay',
-        'free_trial' => 'setFreeTrial',
         'start_date' => 'setStartDate',
         'end_date' => 'setEndDate',
+        'free_trial' => 'setFreeTrial',
         'auto_renew' => 'setAutoRenew',
         'external_reference' => 'setExternalReference',
         'metadata' => 'setMetadata',
@@ -304,9 +304,9 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         'frequency' => 'getFrequency',
         'frequency_count' => 'getFrequencyCount',
         'exact_day' => 'getExactDay',
-        'free_trial' => 'getFreeTrial',
         'start_date' => 'getStartDate',
         'end_date' => 'getEndDate',
+        'free_trial' => 'getFreeTrial',
         'auto_renew' => 'getAutoRenew',
         'external_reference' => 'getExternalReference',
         'metadata' => 'getMetadata',
@@ -361,25 +361,6 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         return self::$openAPIModelName;
     }
 
-    public const FREQUENCY_DAILY = 'daily';
-    public const FREQUENCY_WEEKLY = 'weekly';
-    public const FREQUENCY_MONTHLY = 'monthly';
-    public const FREQUENCY_YEARLY = 'yearly';
-
-    /**
-     * Gets allowable values of the enum
-     *
-     * @return string[]
-     */
-    public function getFrequencyAllowableValues()
-    {
-        return [
-            self::FREQUENCY_DAILY,
-            self::FREQUENCY_WEEKLY,
-            self::FREQUENCY_MONTHLY,
-            self::FREQUENCY_YEARLY,
-        ];
-    }
 
     /**
      * Associative array for storing property values
@@ -402,12 +383,12 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         $this->setIfExists('items', $data ?? [], null);
         $this->setIfExists('payment', $data ?? [], null);
         $this->setIfExists('billing', $data ?? [], null);
-        $this->setIfExists('frequency', $data ?? [], 'monthly');
-        $this->setIfExists('frequency_count', $data ?? [], 1);
+        $this->setIfExists('frequency', $data ?? [], null);
+        $this->setIfExists('frequency_count', $data ?? [], null);
         $this->setIfExists('exact_day', $data ?? [], null);
-        $this->setIfExists('free_trial', $data ?? [], null);
         $this->setIfExists('start_date', $data ?? [], null);
         $this->setIfExists('end_date', $data ?? [], null);
+        $this->setIfExists('free_trial', $data ?? [], null);
         $this->setIfExists('auto_renew', $data ?? [], null);
         $this->setIfExists('external_reference', $data ?? [], null);
         $this->setIfExists('metadata', $data ?? [], null);
@@ -473,39 +454,6 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
         if ($this->container['payment'] === null) {
             $invalidProperties[] = "'payment' can't be null";
         }
-        $allowedValues = $this->getFrequencyAllowableValues();
-        if (!is_null($this->container['frequency']) && !in_array($this->container['frequency'], $allowedValues, true)) {
-            $invalidProperties[] = sprintf(
-                "invalid value '%s' for 'frequency', must be one of '%s'",
-                $this->container['frequency'],
-                implode("', '", $allowedValues)
-            );
-        }
-
-        if (!is_null($this->container['frequency_count']) && ($this->container['frequency_count'] > 365)) {
-            $invalidProperties[] = "invalid value for 'frequency_count', must be smaller than or equal to 365.";
-        }
-
-        if (!is_null($this->container['frequency_count']) && ($this->container['frequency_count'] < 1)) {
-            $invalidProperties[] = "invalid value for 'frequency_count', must be bigger than or equal to 1.";
-        }
-
-        if (!is_null($this->container['exact_day']) && ($this->container['exact_day'] > 31)) {
-            $invalidProperties[] = "invalid value for 'exact_day', must be smaller than or equal to 31.";
-        }
-
-        if (!is_null($this->container['exact_day']) && ($this->container['exact_day'] < 1)) {
-            $invalidProperties[] = "invalid value for 'exact_day', must be bigger than or equal to 1.";
-        }
-
-        if (!is_null($this->container['start_date']) && !preg_match("/^\\d{4}-\\d{2}-\\d{2}$/", $this->container['start_date'])) {
-            $invalidProperties[] = "invalid value for 'start_date', must be conform to the pattern /^\\d{4}-\\d{2}-\\d{2}$/.";
-        }
-
-        if (!is_null($this->container['end_date']) && !preg_match("/^\\d{4}-\\d{2}-\\d{2}$/", $this->container['end_date'])) {
-            $invalidProperties[] = "invalid value for 'end_date', must be conform to the pattern /^\\d{4}-\\d{2}-\\d{2}$/.";
-        }
-
         if (!is_null($this->container['external_reference']) && (mb_strlen($this->container['external_reference']) > 255)) {
             $invalidProperties[] = "invalid value for 'external_reference', the character length must be smaller than or equal to 255.";
         }
@@ -558,7 +506,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets name
      *
-     * @param string|null $name name
+     * @param string|null $name Subscription name, for your reference.
      *
      * @return self
      */
@@ -589,7 +537,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets description
      *
-     * @param string|null $description description
+     * @param string|null $description Description.
      *
      * @return self
      */
@@ -610,7 +558,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets customer
      *
-     * @return \Selectwin\Model\CreateSubscriptionRequestCustomer
+     * @return \Selectwin\Model\CreateTransactionRequestCustomer
      */
     public function getCustomer()
     {
@@ -620,7 +568,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets customer
      *
-     * @param \Selectwin\Model\CreateSubscriptionRequestCustomer $customer customer
+     * @param \Selectwin\Model\CreateTransactionRequestCustomer $customer customer
      *
      * @return self
      */
@@ -647,7 +595,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets items
      *
-     * @param \Selectwin\Model\CreateSubscriptionRequestItemsInner[] $items items
+     * @param \Selectwin\Model\CreateSubscriptionRequestItemsInner[] $items The line items (1–20), each from a recurring variant.
      *
      * @return self
      */
@@ -725,7 +673,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets frequency
      *
-     * @return string|null
+     * @return mixed|null
      */
     public function getFrequency()
     {
@@ -735,24 +683,21 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets frequency
      *
-     * @param string|null $frequency frequency
+     * @param mixed|null $frequency frequency
      *
      * @return self
      */
     public function setFrequency($frequency)
     {
         if (is_null($frequency)) {
-            throw new \InvalidArgumentException('non-nullable frequency cannot be null');
-        }
-        $allowedValues = $this->getFrequencyAllowableValues();
-        if (!in_array($frequency, $allowedValues, true)) {
-            throw new \InvalidArgumentException(
-                sprintf(
-                    "Invalid value '%s' for 'frequency', must be one of '%s'",
-                    $frequency,
-                    implode("', '", $allowedValues)
-                )
-            );
+            array_push($this->openAPINullablesSetToNull, 'frequency');
+        } else {
+            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
+            $index = array_search('frequency', $nullablesSetToNull);
+            if ($index !== FALSE) {
+                unset($nullablesSetToNull[$index]);
+                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
+            }
         }
         $this->container['frequency'] = $frequency;
 
@@ -762,7 +707,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets frequency_count
      *
-     * @return int|null
+     * @return mixed|null
      */
     public function getFrequencyCount()
     {
@@ -772,23 +717,22 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets frequency_count
      *
-     * @param int|null $frequency_count frequency_count
+     * @param mixed|null $frequency_count frequency_count
      *
      * @return self
      */
     public function setFrequencyCount($frequency_count)
     {
         if (is_null($frequency_count)) {
-            throw new \InvalidArgumentException('non-nullable frequency_count cannot be null');
+            array_push($this->openAPINullablesSetToNull, 'frequency_count');
+        } else {
+            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
+            $index = array_search('frequency_count', $nullablesSetToNull);
+            if ($index !== FALSE) {
+                unset($nullablesSetToNull[$index]);
+                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
+            }
         }
-
-        if (($frequency_count > 365)) {
-            throw new \InvalidArgumentException('invalid value for $frequency_count when calling CreateSubscriptionRequest., must be smaller than or equal to 365.');
-        }
-        if (($frequency_count < 1)) {
-            throw new \InvalidArgumentException('invalid value for $frequency_count when calling CreateSubscriptionRequest., must be bigger than or equal to 1.');
-        }
-
         $this->container['frequency_count'] = $frequency_count;
 
         return $this;
@@ -797,7 +741,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets exact_day
      *
-     * @return int|null
+     * @return mixed|null
      */
     public function getExactDay()
     {
@@ -807,51 +751,23 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets exact_day
      *
-     * @param int|null $exact_day exact_day
+     * @param mixed|null $exact_day exact_day
      *
      * @return self
      */
     public function setExactDay($exact_day)
     {
         if (is_null($exact_day)) {
-            throw new \InvalidArgumentException('non-nullable exact_day cannot be null');
+            array_push($this->openAPINullablesSetToNull, 'exact_day');
+        } else {
+            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
+            $index = array_search('exact_day', $nullablesSetToNull);
+            if ($index !== FALSE) {
+                unset($nullablesSetToNull[$index]);
+                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
+            }
         }
-
-        if (($exact_day > 31)) {
-            throw new \InvalidArgumentException('invalid value for $exact_day when calling CreateSubscriptionRequest., must be smaller than or equal to 31.');
-        }
-        if (($exact_day < 1)) {
-            throw new \InvalidArgumentException('invalid value for $exact_day when calling CreateSubscriptionRequest., must be bigger than or equal to 1.');
-        }
-
         $this->container['exact_day'] = $exact_day;
-
-        return $this;
-    }
-
-    /**
-     * Gets free_trial
-     *
-     * @return \Selectwin\Model\CreateSubscriptionRequestFreeTrial|null
-     */
-    public function getFreeTrial()
-    {
-        return $this->container['free_trial'];
-    }
-
-    /**
-     * Sets free_trial
-     *
-     * @param \Selectwin\Model\CreateSubscriptionRequestFreeTrial|null $free_trial free_trial
-     *
-     * @return self
-     */
-    public function setFreeTrial($free_trial)
-    {
-        if (is_null($free_trial)) {
-            throw new \InvalidArgumentException('non-nullable free_trial cannot be null');
-        }
-        $this->container['free_trial'] = $free_trial;
 
         return $this;
     }
@@ -859,7 +775,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets start_date
      *
-     * @return string|null
+     * @return mixed|null
      */
     public function getStartDate()
     {
@@ -869,20 +785,22 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets start_date
      *
-     * @param string|null $start_date start_date
+     * @param mixed|null $start_date start_date
      *
      * @return self
      */
     public function setStartDate($start_date)
     {
         if (is_null($start_date)) {
-            throw new \InvalidArgumentException('non-nullable start_date cannot be null');
+            array_push($this->openAPINullablesSetToNull, 'start_date');
+        } else {
+            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
+            $index = array_search('start_date', $nullablesSetToNull);
+            if ($index !== FALSE) {
+                unset($nullablesSetToNull[$index]);
+                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
+            }
         }
-
-        if ((!preg_match("/^\\d{4}-\\d{2}-\\d{2}$/", ObjectSerializer::toString($start_date)))) {
-            throw new \InvalidArgumentException("invalid value for \$start_date when calling CreateSubscriptionRequest., must conform to the pattern /^\\d{4}-\\d{2}-\\d{2}$/.");
-        }
-
         $this->container['start_date'] = $start_date;
 
         return $this;
@@ -891,7 +809,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets end_date
      *
-     * @return string|null
+     * @return mixed|null
      */
     public function getEndDate()
     {
@@ -901,21 +819,57 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets end_date
      *
-     * @param string|null $end_date end_date
+     * @param mixed|null $end_date end_date
      *
      * @return self
      */
     public function setEndDate($end_date)
     {
         if (is_null($end_date)) {
-            throw new \InvalidArgumentException('non-nullable end_date cannot be null');
+            array_push($this->openAPINullablesSetToNull, 'end_date');
+        } else {
+            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
+            $index = array_search('end_date', $nullablesSetToNull);
+            if ($index !== FALSE) {
+                unset($nullablesSetToNull[$index]);
+                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
+            }
         }
-
-        if ((!preg_match("/^\\d{4}-\\d{2}-\\d{2}$/", ObjectSerializer::toString($end_date)))) {
-            throw new \InvalidArgumentException("invalid value for \$end_date when calling CreateSubscriptionRequest., must conform to the pattern /^\\d{4}-\\d{2}-\\d{2}$/.");
-        }
-
         $this->container['end_date'] = $end_date;
+
+        return $this;
+    }
+
+    /**
+     * Gets free_trial
+     *
+     * @return mixed|null
+     */
+    public function getFreeTrial()
+    {
+        return $this->container['free_trial'];
+    }
+
+    /**
+     * Sets free_trial
+     *
+     * @param mixed|null $free_trial free_trial
+     *
+     * @return self
+     */
+    public function setFreeTrial($free_trial)
+    {
+        if (is_null($free_trial)) {
+            array_push($this->openAPINullablesSetToNull, 'free_trial');
+        } else {
+            $nullablesSetToNull = $this->getOpenAPINullablesSetToNull();
+            $index = array_search('free_trial', $nullablesSetToNull);
+            if ($index !== FALSE) {
+                unset($nullablesSetToNull[$index]);
+                $this->setOpenAPINullablesSetToNull($nullablesSetToNull);
+            }
+        }
+        $this->container['free_trial'] = $free_trial;
 
         return $this;
     }
@@ -933,7 +887,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets auto_renew
      *
-     * @param bool|null $auto_renew auto_renew
+     * @param bool|null $auto_renew Whether the subscription renews itself at the end of each period (default `true`).
      *
      * @return self
      */
@@ -960,7 +914,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets external_reference
      *
-     * @param string|null $external_reference external_reference
+     * @param string|null $external_reference Your own identifier for the subscription, echoed back.
      *
      * @return self
      */
@@ -991,7 +945,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets metadata
      *
-     * @param array<string,mixed>|null $metadata metadata
+     * @param array<string,mixed>|null $metadata Free JSON object — at most 50 keys, keys up to 40 characters, each value up to 500 characters (its JSON, when not a string), the whole object up to 8192 bytes as JSON.
      *
      * @return self
      */
@@ -1008,7 +962,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets discounts
      *
-     * @return \Selectwin\Model\CreateTransactionRequestDiscountsInner[]|null
+     * @return \Selectwin\Model\CreateSubscriptionRequestDiscountsInner[]|null
      */
     public function getDiscounts()
     {
@@ -1018,7 +972,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets discounts
      *
-     * @param \Selectwin\Model\CreateTransactionRequestDiscountsInner[]|null $discounts discounts
+     * @param \Selectwin\Model\CreateSubscriptionRequestDiscountsInner[]|null $discounts Coupon codes (up to 20): a `recurring` coupon is re-applied every cycle, a `firstCharge` one only on the first.
      *
      * @return self
      */
@@ -1049,7 +1003,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets splits
      *
-     * @param \Selectwin\Model\CreateSubscriptionRequestSplitsInner[]|null $splits splits
+     * @param \Selectwin\Model\CreateSubscriptionRequestSplitsInner[]|null $splits Revenue shares of every cycle charge (up to 20).
      *
      * @return self
      */
@@ -1080,7 +1034,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets shipping
      *
-     * @param array<string,mixed>|null $shipping shipping
+     * @param array<string,mixed>|null $shipping Shipping snapshot (free JSON), stored and echoed back.
      *
      * @return self
      */
@@ -1097,7 +1051,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets callback
      *
-     * @return \Selectwin\Model\CreateTransactionRequestCallback|null
+     * @return \Selectwin\Model\CreateSubscriptionRequestCallback|null
      */
     public function getCallback()
     {
@@ -1107,7 +1061,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets callback
      *
-     * @param \Selectwin\Model\CreateTransactionRequestCallback|null $callback callback
+     * @param \Selectwin\Model\CreateSubscriptionRequestCallback|null $callback callback
      *
      * @return self
      */
@@ -1134,7 +1088,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets geolocation
      *
-     * @param array<string,mixed>|null $geolocation geolocation
+     * @param array<string,mixed>|null $geolocation Device and location signals of the buyer (free JSON), for the fraud analysis.
      *
      * @return self
      */
@@ -1161,7 +1115,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets session_id
      *
-     * @param string|null $session_id session_id
+     * @param string|null $session_id The checkout session the subscription came from, if any.
      *
      * @return self
      */
@@ -1192,7 +1146,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets integration_id
      *
-     * @param string|null $integration_id integration_id
+     * @param string|null $integration_id The integration the subscription came from, if any.
      *
      * @return self
      */
@@ -1223,7 +1177,7 @@ class CreateSubscriptionRequest implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets on_behalf_of
      *
-     * @param string|null $on_behalf_of Public identifier (prefix_value)
+     * @param string|null $on_behalf_of Marketplace: create the subscription ON this sub-account of yours — it becomes the merchant of record and your platform fee is taken on every cycle.
      *
      * @return self
      */

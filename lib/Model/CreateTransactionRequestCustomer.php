@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -36,7 +36,7 @@ use \Selectwin\ObjectSerializer;
  * CreateTransactionRequestCustomer Class Doc Comment
  *
  * @category Class
- * @description **Regra:** Obrigatório informar &#x60;id&#x60; (cliente salvo) **OU** os dados inline &#x60;firstName&#x60; + &#x60;lastName&#x60; + &#x60;email&#x60; (a API faz find-or-create). Enviar &#x60;customer: {}&#x60; é rejeitado.
+ * @description The buyer: a saved customer (&#x60;id&#x60;), or inline data (&#x60;firstName&#x60;, &#x60;lastName&#x60; and &#x60;email&#x60;) that is found or created.  **Rule:** Provide either &#x60;id&#x60; (a saved customer) **OR** the inline data &#x60;firstName&#x60; + &#x60;lastName&#x60; + &#x60;email&#x60; (the API does find-or-create). Sending &#x60;customer: {}&#x60; is rejected.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -398,6 +398,10 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
             $invalidProperties[] = "invalid value for 'full_name', the character length must be bigger than or equal to 1.";
         }
 
+        if (!is_null($this->container['email']) && !preg_match("/^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$/", $this->container['email'])) {
+            $invalidProperties[] = "invalid value for 'email', must be conform to the pattern /^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$/.";
+        }
+
         if (!is_null($this->container['external_reference']) && (mb_strlen($this->container['external_reference']) > 255)) {
             $invalidProperties[] = "invalid value for 'external_reference', the character length must be smaller than or equal to 255.";
         }
@@ -447,7 +451,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets id
      *
-     * @param string|null $id Public identifier (cus_…)
+     * @param string|null $id A saved customer. Without it, the buyer is found or created from the inline fields.
      *
      * @return self
      */
@@ -479,7 +483,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets first_name
      *
-     * @param string|null $first_name first_name
+     * @param string|null $first_name First name (required to create the buyer inline).
      *
      * @return self
      */
@@ -513,7 +517,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets last_name
      *
-     * @param string|null $last_name last_name
+     * @param string|null $last_name Last name (required to create the buyer inline).
      *
      * @return self
      */
@@ -547,7 +551,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets full_name
      *
-     * @param string|null $full_name full_name
+     * @param string|null $full_name Full name, as an alternative to first + last.
      *
      * @return self
      */
@@ -581,7 +585,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets email
      *
-     * @param string|null $email email
+     * @param string|null $email E-mail address (required to create the buyer inline).
      *
      * @return self
      */
@@ -590,6 +594,11 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
         if (is_null($email)) {
             throw new \InvalidArgumentException('non-nullable email cannot be null');
         }
+
+        if ((!preg_match("/^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$/", ObjectSerializer::toString($email)))) {
+            throw new \InvalidArgumentException("invalid value for \$email when calling CreateTransactionRequestCustomer., must conform to the pattern /^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$/.");
+        }
+
         $this->container['email'] = $email;
 
         return $this;
@@ -662,7 +671,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets external_reference
      *
-     * @param string|null $external_reference external_reference
+     * @param string|null $external_reference Your own identifier for the buyer.
      *
      * @return self
      */
@@ -693,7 +702,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets gender
      *
-     * @param string|null $gender gender
+     * @param string|null $gender Gender: `male`, `female` or `other`.
      *
      * @return self
      */
@@ -730,7 +739,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets birthdate
      *
-     * @param string|null $birthdate birthdate
+     * @param string|null $birthdate Birth date, `YYYY-MM-DD`.
      *
      * @return self
      */
@@ -762,7 +771,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets additional_emails
      *
-     * @param string[]|null $additional_emails additional_emails
+     * @param string[]|null $additional_emails Other e-mail addresses of the buyer (up to 20).
      *
      * @return self
      */
@@ -793,7 +802,7 @@ class CreateTransactionRequestCustomer implements ModelInterface, ArrayAccess, \
     /**
      * Sets metadata
      *
-     * @param array<string,mixed>|null $metadata metadata
+     * @param array<string,mixed>|null $metadata Free JSON object — at most 50 keys, keys up to 40 characters, each value up to 500 characters (its JSON, when not a string), the whole object up to 8192 bytes as JSON.
      *
      * @return self
      */

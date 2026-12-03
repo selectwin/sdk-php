@@ -13,7 +13,7 @@
 /**
  * Selectwin Public API
  *
- * ## Introdução  A **Selectwin Public API** segue boas práticas REST: você chama os endpoints com os verbos HTTP corretos, envia e recebe **JSON** e interpreta o resultado pelos códigos de status. Funciona em qualquer linguagem ou stack.  Oferecemos chaves de **sandbox** e **produção**. No ambiente de testes você valida fluxos sem impacto financeiro real (sem cobrança real em cartão) antes de ir para produção.  ---  ## Autenticação  A maioria das requisições é autenticada por **API key** no cabeçalho **`selectkey`** (o nome HTTP é case-insensitive). Fluxos de painel/usuário usam um **Bearer JWT** no cabeçalho `Authorization`.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Endpoints de login (`POST /v1/authentication/token`), cadastro e o JWKS público **não** exigem credencial.  ---  ## Códigos de status  **2xx** sucesso · **4xx** erro do cliente (validação, permissão, recurso inexistente) · **5xx** erro no servidor.  | Código | Significado | Quando ocorre | | --- | --- | --- | | 200 | OK | Sucesso com corpo de resposta. | | 201 | Created | Recurso criado. | | 400 | Bad Request | Validação da requisição falhou (detalhes por campo em `error.params`). | | 401 | Unauthorized | Chave/Token inválido ou ausente. | | 402 | Payment Required | Cobrança recusada pelo emissor (transações/assinaturas). Veja `error.code` / `error.displayMessage`. | | 403 | Forbidden | Autenticado, mas sem permissão (escopo, restrição de IP). | | 404 | Not Found | Recurso não encontrado. | | 409 | Conflict | Conflito de idempotência (replay em andamento ou corpo divergente). | | 422 | Unprocessable Entity | Payload válido, mas regra de negócio impede o processamento. | | 429 | Too Many Requests | Limite de taxa excedido. | | 500 | Internal Server Error | Erro inesperado no servidor. |  ### Envelope de erro  Todo erro retorna `{ \"error\": { ... } }`. Use **`error.code`** (estável, legível por máquina) para tratar o erro; `message`/`details` são texto humano e podem ser localizados.  ---  ## Idempotência  Operações de criação aceitam o cabeçalho **`X-Idempotency-Key`**. Reenviar a mesma chave com o mesmo corpo retorna a resposta original (sem duplicar a cobrança); com corpo diferente retorna **409**.  ---  ## Paginação  Listagens aceitam **`sort`**, **`offset`** e **`limit`**. O envelope traz `offset`, `limit`, `total`, `hasMore` e `data[]` (o formato de cada item depende do recurso).  ---  ## Webhooks  Em vez de **polling**, assine **webhooks** para mudanças de status. Configure em `/v1/webhooks` e acompanhe as entregas em `/v1/webhooks/dispatches`. O modelo do payload enviado **à sua URL** está na seção **Webhooks** (`eventDelivery`). Consideramos entrega bem-sucedida apenas respostas HTTP **200** ou **201**.  ---  ## Segurança (TLS)  Integre pelo **FQDN** `api.selectwin.io` sobre **TLS 1.2+** (recomendado 1.3). Não recomendamos certificate pinning pela chave pública.
+ * ## Introduction  The **Selectwin Public API** follows REST best practices: you call the endpoints with the proper HTTP verbs, send and receive **JSON** and read the outcome from the status codes. It works from any language or stack.  We offer **sandbox** and **production** keys. In the test environment you validate flows with no real financial impact (no real card charge) before going to production.  ---  ## Authentication  Most requests are authenticated with an **API key** in the **`selectkey`** header (the HTTP name is case-insensitive). Dashboard/user flows use a **Bearer JWT** in the `Authorization` header.  ```bash curl -sS \"https://api.selectwin.io/v1/transactions\" \\   -H \"selectkey: sk_live_...\" \\   -H \"Content-Type: application/json\" ```  Sign-in endpoints (`POST /v1/authentication/token`), sign-up and the public JWKS do **not** require a credential.  ---  ## Status codes  **2xx** success · **4xx** client error (validation, permission, missing resource) · **5xx** server error.  | Code | Meaning | When it happens | | --- | --- | --- | | 200 | OK | Success with a response body. | | 201 | Created | Resource created. | | 400 | Bad Request | Request validation failed (per-field details in `error.params`). | | 401 | Unauthorized | Invalid or missing key/token. | | 402 | Payment Required | Charge refused by the issuer (transactions/subscriptions). See `error.code` / `error.displayMessage`. | | 403 | Forbidden | Authenticated, but not allowed (scope, IP restriction). | | 404 | Not Found | Resource not found. | | 409 | Conflict | Idempotency conflict (replay in progress or different body). | | 422 | Unprocessable Entity | Valid payload, but a business rule blocks processing. | | 429 | Too Many Requests | Rate limit exceeded. | | 500 | Internal Server Error | Unexpected server error. |  ### Error envelope  Every error returns `{ \"error\": { ... } }`. Use **`error.code`** (stable, machine-readable) to handle the error; `message`/`details` are human text and may be localized.  ---  ## Idempotency  Create operations accept the **`X-Idempotency-Key`** header. Re-sending the same key with the same body returns the original response (no duplicate charge); with a different body it returns **409**.  ---  ## Pagination  Listings accept **`sort`**, **`offset`** and **`limit`**. The envelope carries `offset`, `limit`, `total`, `hasMore` and `data[]` (the shape of each item depends on the resource).  ---  ## Webhooks  Instead of **polling**, subscribe to **webhooks** for status changes. Configure them at `/v1/webhooks` and follow the deliveries at `/v1/webhooks/dispatches`. The model of the payload sent **to your URL** is in the **Webhooks** section (`eventDelivery`). Only HTTP **200** or **201** responses count as a successful delivery.  ---  ## Security (TLS)  Integrate through the **FQDN** `api.selectwin.io` over **TLS 1.2+** (1.3 recommended). We do not recommend certificate pinning by public key.
  *
  * The version of the OpenAPI document: 2.0.0
  * Contact: help@selectwin.io
@@ -63,8 +63,16 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         'to_type' => 'string',
         'processed_amount' => 'int',
         'old_balance' => '\Selectwin\Model\ListBalanceHistory200ResponseDataInnerOldBalance',
-        'new_balance' => '\Selectwin\Model\ListBalanceHistory200ResponseDataInnerOldBalance',
+        'new_balance' => '\Selectwin\Model\ListBalanceHistory200ResponseDataInnerNewBalance',
         'handled_by' => 'string',
+        'type' => 'string',
+        'description' => 'string',
+        'amount' => '\Selectwin\Model\ListBalanceHistory200ResponseDataInnerAmount',
+        'direction' => '\Selectwin\Model\ListBalanceHistory200ResponseDataInnerDirection',
+        'available_after' => '\Selectwin\Model\ListBalanceHistory200ResponseDataInnerAvailableAfter',
+        'category' => 'string',
+        'note' => 'string',
+        'source' => '\Selectwin\Model\ListBalanceHistory200ResponseDataInnerSource',
         'created_at' => 'string'
     ];
 
@@ -83,6 +91,14 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         'old_balance' => null,
         'new_balance' => null,
         'handled_by' => null,
+        'type' => null,
+        'description' => null,
+        'amount' => null,
+        'direction' => null,
+        'available_after' => null,
+        'category' => null,
+        'note' => null,
+        'source' => null,
         'created_at' => null
     ];
 
@@ -99,6 +115,14 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         'old_balance' => false,
         'new_balance' => false,
         'handled_by' => false,
+        'type' => false,
+        'description' => false,
+        'amount' => false,
+        'direction' => false,
+        'available_after' => false,
+        'category' => false,
+        'note' => false,
+        'source' => false,
         'created_at' => false
     ];
 
@@ -195,6 +219,14 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         'old_balance' => 'oldBalance',
         'new_balance' => 'newBalance',
         'handled_by' => 'handledBy',
+        'type' => 'type',
+        'description' => 'description',
+        'amount' => 'amount',
+        'direction' => 'direction',
+        'available_after' => 'availableAfter',
+        'category' => 'category',
+        'note' => 'note',
+        'source' => 'source',
         'created_at' => 'createdAt'
     ];
 
@@ -211,6 +243,14 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         'old_balance' => 'setOldBalance',
         'new_balance' => 'setNewBalance',
         'handled_by' => 'setHandledBy',
+        'type' => 'setType',
+        'description' => 'setDescription',
+        'amount' => 'setAmount',
+        'direction' => 'setDirection',
+        'available_after' => 'setAvailableAfter',
+        'category' => 'setCategory',
+        'note' => 'setNote',
+        'source' => 'setSource',
         'created_at' => 'setCreatedAt'
     ];
 
@@ -227,6 +267,14 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         'old_balance' => 'getOldBalance',
         'new_balance' => 'getNewBalance',
         'handled_by' => 'getHandledBy',
+        'type' => 'getType',
+        'description' => 'getDescription',
+        'amount' => 'getAmount',
+        'direction' => 'getDirection',
+        'available_after' => 'getAvailableAfter',
+        'category' => 'getCategory',
+        'note' => 'getNote',
+        'source' => 'getSource',
         'created_at' => 'getCreatedAt'
     ];
 
@@ -294,6 +342,14 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         $this->setIfExists('old_balance', $data ?? [], null);
         $this->setIfExists('new_balance', $data ?? [], null);
         $this->setIfExists('handled_by', $data ?? [], null);
+        $this->setIfExists('type', $data ?? [], null);
+        $this->setIfExists('description', $data ?? [], null);
+        $this->setIfExists('amount', $data ?? [], null);
+        $this->setIfExists('direction', $data ?? [], null);
+        $this->setIfExists('available_after', $data ?? [], null);
+        $this->setIfExists('category', $data ?? [], null);
+        $this->setIfExists('note', $data ?? [], null);
+        $this->setIfExists('source', $data ?? [], null);
         $this->setIfExists('created_at', $data ?? [], null);
     }
 
@@ -345,6 +401,30 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
         if ($this->container['handled_by'] === null) {
             $invalidProperties[] = "'handled_by' can't be null";
         }
+        if ($this->container['type'] === null) {
+            $invalidProperties[] = "'type' can't be null";
+        }
+        if ($this->container['description'] === null) {
+            $invalidProperties[] = "'description' can't be null";
+        }
+        if ($this->container['amount'] === null) {
+            $invalidProperties[] = "'amount' can't be null";
+        }
+        if ($this->container['direction'] === null) {
+            $invalidProperties[] = "'direction' can't be null";
+        }
+        if ($this->container['available_after'] === null) {
+            $invalidProperties[] = "'available_after' can't be null";
+        }
+        if ($this->container['category'] === null) {
+            $invalidProperties[] = "'category' can't be null";
+        }
+        if ($this->container['note'] === null) {
+            $invalidProperties[] = "'note' can't be null";
+        }
+        if ($this->container['source'] === null) {
+            $invalidProperties[] = "'source' can't be null";
+        }
         if ($this->container['created_at'] === null) {
             $invalidProperties[] = "'created_at' can't be null";
         }
@@ -376,7 +456,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Sets id
      *
-     * @param int $id id
+     * @param int $id Sequential id of the movement.
      *
      * @return self
      */
@@ -403,7 +483,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Sets from_type
      *
-     * @param string $from_type from_type
+     * @param string $from_type The bucket the money left (`available`, `pending`, `blocked`…); `null` when it came from outside.
      *
      * @return self
      */
@@ -430,7 +510,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Sets to_type
      *
-     * @param string $to_type to_type
+     * @param string $to_type The bucket the money entered; `null` when it left the balance.
      *
      * @return self
      */
@@ -457,7 +537,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Sets processed_amount
      *
-     * @param int $processed_amount processed_amount
+     * @param int $processed_amount Amount moved, in cents.
      *
      * @return self
      */
@@ -501,7 +581,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Gets new_balance
      *
-     * @return \Selectwin\Model\ListBalanceHistory200ResponseDataInnerOldBalance
+     * @return \Selectwin\Model\ListBalanceHistory200ResponseDataInnerNewBalance
      */
     public function getNewBalance()
     {
@@ -511,7 +591,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Sets new_balance
      *
-     * @param \Selectwin\Model\ListBalanceHistory200ResponseDataInnerOldBalance $new_balance new_balance
+     * @param \Selectwin\Model\ListBalanceHistory200ResponseDataInnerNewBalance $new_balance new_balance
      *
      * @return self
      */
@@ -538,7 +618,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Sets handled_by
      *
-     * @param string $handled_by handled_by
+     * @param string $handled_by Internal name of what moved the money — prefer `type`.
      *
      * @return self
      */
@@ -548,6 +628,222 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
             throw new \InvalidArgumentException('non-nullable handled_by cannot be null');
         }
         $this->container['handled_by'] = $handled_by;
+
+        return $this;
+    }
+
+    /**
+     * Gets type
+     *
+     * @return string
+     */
+    public function getType()
+    {
+        return $this->container['type'];
+    }
+
+    /**
+     * Sets type
+     *
+     * @param string $type What the movement was, as a stable slug (`receivableReleased`, `withdrawal`, `chargebackFee`…) — the field to switch on.
+     *
+     * @return self
+     */
+    public function setType($type)
+    {
+        if (is_null($type)) {
+            throw new \InvalidArgumentException('non-nullable type cannot be null');
+        }
+        $this->container['type'] = $type;
+
+        return $this;
+    }
+
+    /**
+     * Gets description
+     *
+     * @return string
+     */
+    public function getDescription()
+    {
+        return $this->container['description'];
+    }
+
+    /**
+     * Sets description
+     *
+     * @param string $description The same, in Portuguese, ready for the statement line.
+     *
+     * @return self
+     */
+    public function setDescription($description)
+    {
+        if (is_null($description)) {
+            throw new \InvalidArgumentException('non-nullable description cannot be null');
+        }
+        $this->container['description'] = $description;
+
+        return $this;
+    }
+
+    /**
+     * Gets amount
+     *
+     * @return \Selectwin\Model\ListBalanceHistory200ResponseDataInnerAmount
+     */
+    public function getAmount()
+    {
+        return $this->container['amount'];
+    }
+
+    /**
+     * Sets amount
+     *
+     * @param \Selectwin\Model\ListBalanceHistory200ResponseDataInnerAmount $amount amount
+     *
+     * @return self
+     */
+    public function setAmount($amount)
+    {
+        if (is_null($amount)) {
+            throw new \InvalidArgumentException('non-nullable amount cannot be null');
+        }
+        $this->container['amount'] = $amount;
+
+        return $this;
+    }
+
+    /**
+     * Gets direction
+     *
+     * @return \Selectwin\Model\ListBalanceHistory200ResponseDataInnerDirection
+     */
+    public function getDirection()
+    {
+        return $this->container['direction'];
+    }
+
+    /**
+     * Sets direction
+     *
+     * @param \Selectwin\Model\ListBalanceHistory200ResponseDataInnerDirection $direction direction
+     *
+     * @return self
+     */
+    public function setDirection($direction)
+    {
+        if (is_null($direction)) {
+            throw new \InvalidArgumentException('non-nullable direction cannot be null');
+        }
+        $this->container['direction'] = $direction;
+
+        return $this;
+    }
+
+    /**
+     * Gets available_after
+     *
+     * @return \Selectwin\Model\ListBalanceHistory200ResponseDataInnerAvailableAfter
+     */
+    public function getAvailableAfter()
+    {
+        return $this->container['available_after'];
+    }
+
+    /**
+     * Sets available_after
+     *
+     * @param \Selectwin\Model\ListBalanceHistory200ResponseDataInnerAvailableAfter $available_after available_after
+     *
+     * @return self
+     */
+    public function setAvailableAfter($available_after)
+    {
+        if (is_null($available_after)) {
+            throw new \InvalidArgumentException('non-nullable available_after cannot be null');
+        }
+        $this->container['available_after'] = $available_after;
+
+        return $this;
+    }
+
+    /**
+     * Gets category
+     *
+     * @return string
+     */
+    public function getCategory()
+    {
+        return $this->container['category'];
+    }
+
+    /**
+     * Sets category
+     *
+     * @param string $category Category of a manual adjustment by Selectwin; `null` on automatic movements.
+     *
+     * @return self
+     */
+    public function setCategory($category)
+    {
+        if (is_null($category)) {
+            throw new \InvalidArgumentException('non-nullable category cannot be null');
+        }
+        $this->container['category'] = $category;
+
+        return $this;
+    }
+
+    /**
+     * Gets note
+     *
+     * @return string
+     */
+    public function getNote()
+    {
+        return $this->container['note'];
+    }
+
+    /**
+     * Sets note
+     *
+     * @param string $note Note written for you on a manual adjustment, or the description of the invoice paid with the balance; `null` otherwise.
+     *
+     * @return self
+     */
+    public function setNote($note)
+    {
+        if (is_null($note)) {
+            throw new \InvalidArgumentException('non-nullable note cannot be null');
+        }
+        $this->container['note'] = $note;
+
+        return $this;
+    }
+
+    /**
+     * Gets source
+     *
+     * @return \Selectwin\Model\ListBalanceHistory200ResponseDataInnerSource
+     */
+    public function getSource()
+    {
+        return $this->container['source'];
+    }
+
+    /**
+     * Sets source
+     *
+     * @param \Selectwin\Model\ListBalanceHistory200ResponseDataInnerSource $source source
+     *
+     * @return self
+     */
+    public function setSource($source)
+    {
+        if (is_null($source)) {
+            throw new \InvalidArgumentException('non-nullable source cannot be null');
+        }
+        $this->container['source'] = $source;
 
         return $this;
     }
@@ -565,7 +861,7 @@ class ListBalanceHistory200ResponseDataInner implements ModelInterface, ArrayAcc
     /**
      * Sets created_at
      *
-     * @param string $created_at created_at
+     * @param string $created_at When the resource was created (ISO 8601, UTC).
      *
      * @return self
      */
