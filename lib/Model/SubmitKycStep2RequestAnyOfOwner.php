@@ -66,7 +66,8 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         'phone' => '\Selectwin\Model\SubmitKycStep2RequestAnyOfOwnerPhone',
         'address' => '\Selectwin\Model\SubmitKycStep2RequestAnyOfOwnerAddress',
         'position' => 'string',
-        'nacionality' => 'string'
+        'nacionality' => 'string',
+        'is_politically_exposed' => 'bool'
     ];
 
     /**
@@ -84,7 +85,8 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         'phone' => null,
         'address' => null,
         'position' => null,
-        'nacionality' => null
+        'nacionality' => null,
+        'is_politically_exposed' => null
     ];
 
     /**
@@ -100,7 +102,8 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         'phone' => false,
         'address' => false,
         'position' => false,
-        'nacionality' => false
+        'nacionality' => false,
+        'is_politically_exposed' => false
     ];
 
     /**
@@ -196,7 +199,8 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         'phone' => 'phone',
         'address' => 'address',
         'position' => 'position',
-        'nacionality' => 'nacionality'
+        'nacionality' => 'nacionality',
+        'is_politically_exposed' => 'isPoliticallyExposed'
     ];
 
     /**
@@ -212,7 +216,8 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         'phone' => 'setPhone',
         'address' => 'setAddress',
         'position' => 'setPosition',
-        'nacionality' => 'setNacionality'
+        'nacionality' => 'setNacionality',
+        'is_politically_exposed' => 'setIsPoliticallyExposed'
     ];
 
     /**
@@ -228,7 +233,8 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         'phone' => 'getPhone',
         'address' => 'getAddress',
         'position' => 'getPosition',
-        'nacionality' => 'getNacionality'
+        'nacionality' => 'getNacionality',
+        'is_politically_exposed' => 'getIsPoliticallyExposed'
     ];
 
     /**
@@ -296,6 +302,7 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         $this->setIfExists('address', $data ?? [], null);
         $this->setIfExists('position', $data ?? [], null);
         $this->setIfExists('nacionality', $data ?? [], null);
+        $this->setIfExists('is_politically_exposed', $data ?? [], null);
     }
 
     /**
@@ -629,6 +636,33 @@ class SubmitKycStep2RequestAnyOfOwner implements ModelInterface, ArrayAccess, \J
         }
 
         $this->container['nacionality'] = $nacionality;
+
+        return $this;
+    }
+
+    /**
+     * Gets is_politically_exposed
+     *
+     * @return bool|null
+     */
+    public function getIsPoliticallyExposed()
+    {
+        return $this->container['is_politically_exposed'];
+    }
+
+    /**
+     * Sets is_politically_exposed
+     *
+     * @param bool|null $is_politically_exposed Whether the legal representative is a politically exposed person (PEP).
+     *
+     * @return self
+     */
+    public function setIsPoliticallyExposed($is_politically_exposed)
+    {
+        if (is_null($is_politically_exposed)) {
+            throw new \InvalidArgumentException('non-nullable is_politically_exposed cannot be null');
+        }
+        $this->container['is_politically_exposed'] = $is_politically_exposed;
 
         return $this;
     }

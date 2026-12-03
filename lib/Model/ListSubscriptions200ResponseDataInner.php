@@ -68,6 +68,7 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         'billing' => '\Selectwin\Model\ListSubscriptions200ResponseDataInnerBilling',
         'canceled_at' => 'string',
         'cancellation' => '\Selectwin\Model\ListSubscriptions200ResponseDataInnerCancellation',
+        'pause' => '\Selectwin\Model\ListSubscriptions200ResponseDataInnerPause',
         'discount' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscount',
         'discounts' => '\Selectwin\Model\GetCustomer200ResponseSubscriptionsInnerDiscounts',
         'renewal_terms' => '\Selectwin\Model\ListSubscriptions200ResponseDataInnerRenewalTerms',
@@ -104,6 +105,7 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         'billing' => null,
         'canceled_at' => null,
         'cancellation' => null,
+        'pause' => null,
         'discount' => null,
         'discounts' => null,
         'renewal_terms' => null,
@@ -138,6 +140,7 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         'billing' => false,
         'canceled_at' => false,
         'cancellation' => false,
+        'pause' => false,
         'discount' => false,
         'discounts' => false,
         'renewal_terms' => false,
@@ -252,6 +255,7 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         'billing' => 'billing',
         'canceled_at' => 'canceledAt',
         'cancellation' => 'cancellation',
+        'pause' => 'pause',
         'discount' => 'discount',
         'discounts' => 'discounts',
         'renewal_terms' => 'renewalTerms',
@@ -286,6 +290,7 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         'billing' => 'setBilling',
         'canceled_at' => 'setCanceledAt',
         'cancellation' => 'setCancellation',
+        'pause' => 'setPause',
         'discount' => 'setDiscount',
         'discounts' => 'setDiscounts',
         'renewal_terms' => 'setRenewalTerms',
@@ -320,6 +325,7 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         'billing' => 'getBilling',
         'canceled_at' => 'getCanceledAt',
         'cancellation' => 'getCancellation',
+        'pause' => 'getPause',
         'discount' => 'getDiscount',
         'discounts' => 'getDiscounts',
         'renewal_terms' => 'getRenewalTerms',
@@ -430,6 +436,7 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         $this->setIfExists('billing', $data ?? [], null);
         $this->setIfExists('canceled_at', $data ?? [], null);
         $this->setIfExists('cancellation', $data ?? [], null);
+        $this->setIfExists('pause', $data ?? [], null);
         $this->setIfExists('discount', $data ?? [], null);
         $this->setIfExists('discounts', $data ?? [], null);
         $this->setIfExists('renewal_terms', $data ?? [], null);
@@ -517,6 +524,9 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
         }
         if ($this->container['cancellation'] === null) {
             $invalidProperties[] = "'cancellation' can't be null";
+        }
+        if ($this->container['pause'] === null) {
+            $invalidProperties[] = "'pause' can't be null";
         }
         if ($this->container['discount'] === null) {
             $invalidProperties[] = "'discount' can't be null";
@@ -856,6 +866,33 @@ class ListSubscriptions200ResponseDataInner implements ModelInterface, ArrayAcce
             throw new \InvalidArgumentException('non-nullable cancellation cannot be null');
         }
         $this->container['cancellation'] = $cancellation;
+
+        return $this;
+    }
+
+    /**
+     * Gets pause
+     *
+     * @return \Selectwin\Model\ListSubscriptions200ResponseDataInnerPause
+     */
+    public function getPause()
+    {
+        return $this->container['pause'];
+    }
+
+    /**
+     * Sets pause
+     *
+     * @param \Selectwin\Model\ListSubscriptions200ResponseDataInnerPause $pause pause
+     *
+     * @return self
+     */
+    public function setPause($pause)
+    {
+        if (is_null($pause)) {
+            throw new \InvalidArgumentException('non-nullable pause cannot be null');
+        }
+        $this->container['pause'] = $pause;
 
         return $this;
     }

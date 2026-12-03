@@ -619,7 +619,7 @@ class SubmitKycStep5200ResponseCompany implements ModelInterface, ArrayAccess, \
     /**
      * Sets review_due_at
      *
-     * @param string|null $review_due_at When the KYC review is due to answer (ISO 8601); `null` when the account is not under review or has no deadline. Only on reads.
+     * @param string|null $review_due_at When the KYC review is due to answer (ISO 8601). Under review, it counts from the entry into review and restarts when a refused document is sent again; `null` when the account is not under review or has no deadline. Only on reads.
      *
      * @return self
      */

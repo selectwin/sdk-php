@@ -36,7 +36,7 @@ use \Selectwin\ObjectSerializer;
  * CreateWebhookEndpoint201ResponseDisabledReason Class Doc Comment
  *
  * @category Class
- * @description Who disabled it: &#x60;seller&#x60; (you), &#x60;circuitBreaker&#x60; (the automatic protection, after repeated failures), &#x60;staff&#x60;, or &#x60;appRevoked&#x60; (you revoked the access of the app that created it); &#x60;null&#x60; while enabled.
+ * @description Who disabled it: &#x60;seller&#x60; (you), &#x60;app&#x60; (the app that created it, through its own token), &#x60;circuitBreaker&#x60; (the automatic protection, after repeated failures), &#x60;staff&#x60;, or &#x60;appRevoked&#x60; (you revoked the access of the app that created it); &#x60;null&#x60; while enabled.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech

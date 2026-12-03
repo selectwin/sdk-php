@@ -419,7 +419,7 @@ class GetSubAccountOnboarding200Response implements ModelInterface, ArrayAccess,
     /**
      * Sets review_due_at
      *
-     * @param string $review_due_at Until when the review answers; `null` outside a review.
+     * @param string $review_due_at Until when the review answers; under review, it restarts when a refused document is sent again; `null` outside a review.
      *
      * @return self
      */
