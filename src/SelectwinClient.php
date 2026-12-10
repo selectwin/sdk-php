@@ -33,6 +33,7 @@ use Selectwin\Webhook\WebhookSignature;
  * @property-read \Selectwin\Resource\AddressesResource $addresses
  * @property-read \Selectwin\Resource\CardsResource $cards
  * @property-read \Selectwin\Resource\CheckoutResource $checkout
+ * @property-read \Selectwin\Resource\CompaniesResource $companies
  * @property-read \Selectwin\Resource\CouponsResource $coupons
  * @property-read \Selectwin\Resource\CustomersResource $customers
  * @property-read \Selectwin\Resource\FinanceResource $finance

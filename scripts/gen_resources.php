@@ -290,4 +290,27 @@ $reg = "<?php\n\ndeclare(strict_types=1);\n\nnamespace Selectwin\\Resource;\n\n"
     . "    public const MAP = [\n{$rows}    ];\n}\n";
 file_put_contents($resDir . '/ResourceRegistry.php', $reg);
 
+// The client's `@property-read` block (one per resource, for IDEs and static analysis) is rewritten here, never by
+// hand: a tag that is new in the spec lands on the client AND in its docblock (ResourceCoverageTest checks both).
+$clientPath = $repo . '/src/SelectwinClient.php';
+$client = (string) file_get_contents($clientPath);
+$eol = str_contains($client, "\r\n") ? "\r\n" : "\n";
+$props = '';
+foreach ($registry as $attr => [, $resClass]) {
+    $props .= " * @property-read \\Selectwin\\Resource\\{$resClass} \${$attr}{$eol}";
+}
+$found = 0;
+$client = preg_replace_callback(
+    '/(?: \* @property-read \\\\Selectwin\\\\Resource\\\\\w+ \$\w+\r?\n)+/',
+    static fn (): string => $props,
+    $client,
+    1,
+    $found,
+);
+if ($found !== 1) {
+    fwrite(STDERR, "gen_resources: the @property-read block of src/SelectwinClient.php was not found\n");
+    exit(1);
+}
+file_put_contents($clientPath, $client);
+
 echo 'wrote ' . count($registry) . " resources, {$totalOps} ops ({$accountOps} take X-Selectwin-Account) -> src/Resource/\n";
