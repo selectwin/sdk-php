@@ -10,24 +10,27 @@ namespace Selectwin\Resource;
  */
 final class ReceivablesResource extends AbstractResource
 {
-    public function retrieve(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieve(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getReceivable($id));
+        return $this->call(fn () => $this->api->getReceivable($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function list(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function list(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listReceivables($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listReceivables(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function receivablesSchedule(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->receivablesSchedule(...$args));
+        return $this->call(fn () => $this->api->receivablesSchedule(...$this->argsWithAccount($args, 2)));
     }
 }

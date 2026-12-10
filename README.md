@@ -59,6 +59,26 @@ $firstPage = $sw->transactions->list(['limit' => 20])->first(); // page object (
 $some = $sw->customers->list()->toArray(500);                    // collect, optionally capped
 ```
 
+### Acting as a sub-account (marketplace)
+
+A marketplace platform runs an operation as one of its sub-accounts with a client bound to it. The bound
+client sends the `X-Selectwin-Account` header with your platform key; it shares the original client's
+connection, and the original client is left as it was:
+
+```php
+$tx = $sw->withAccount('bus_…')->transactions->retrieve('tra_…');
+
+// or bind at construction
+$sub = new SelectwinClient(getenv('SELECTWIN_API_KEY'), ['account' => 'bus_…']);
+```
+
+The header goes **only on the operations that declare it** in the API reference. The others never send it:
+`$sub->marketplace->…`, `utils`, `simulators`, the public pricing and the tokenization calls run as the
+platform itself. A value you pass explicitly wins over the bound one: the last `$account` argument
+(`$sw->transactions->retrieve('tra_…', 'bus_…')`), or `x_selectwin_account:` on the pass-through methods.
+`withAccount()` accepts only a sub-account id (`bus_` + letters and digits) and throws
+`InvalidArgumentException` otherwise.
+
 ### Webhooks
 
 ```php

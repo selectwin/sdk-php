@@ -10,75 +10,87 @@ namespace Selectwin\Resource;
  */
 final class TransactionsResource extends AbstractResource
 {
-    public function addDisputeEvidence(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function addDisputeEvidence(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->addDisputeEvidence($id, $this->model($body, \Selectwin\Model\AddDisputeEvidenceRequest::class)));
+        return $this->call(fn () => $this->api->addDisputeEvidence($id, $this->model($body, \Selectwin\Model\AddDisputeEvidenceRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function cancel(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function cancel(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->cancelTransaction($id, $this->model($body, \Selectwin\Model\CancelTransactionRequest::class)));
+        return $this->call(fn () => $this->api->cancelTransaction($id, $this->model($body, \Selectwin\Model\CancelTransactionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function capture(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function capture(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->captureTransaction($id, $this->model($body, \Selectwin\Model\CaptureTransactionRequest::class)));
+        return $this->call(fn () => $this->api->captureTransaction($id, $this->model($body, \Selectwin\Model\CaptureTransactionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function create(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function create(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createTransaction($this->model($body, \Selectwin\Model\CreateTransactionRequest::class)));
+        return $this->call(fn () => $this->api->createTransaction($this->model($body, \Selectwin\Model\CreateTransactionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieveDispute(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieveDispute(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getDispute($id));
+        return $this->call(fn () => $this->api->getDispute($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieve(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieve(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getTransaction($id));
+        return $this->call(fn () => $this->api->getTransaction($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listDisputes(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listDisputes(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listDisputes($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listDisputes(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function listRefunds(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listRefunds(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listTransactionRefunds($id));
+        return $this->call(fn () => $this->api->listTransactionRefunds($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function list(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function list(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listTransactions($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listTransactions(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function refund(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function refund(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->refundTransaction($id, $this->model($body, \Selectwin\Model\RefundTransactionRequest::class)));
+        return $this->call(fn () => $this->api->refundTransaction($id, $this->model($body, \Selectwin\Model\RefundTransactionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function search(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function search(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->searchTransactions($this->model($body, \Selectwin\Model\SearchTransactionsRequest::class)));
+        return $this->call(fn () => $this->api->searchTransactions($this->model($body, \Selectwin\Model\SearchTransactionsRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function submitDispute(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function submitDispute(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->submitTransactionDispute($id, $this->model($body, \Selectwin\Model\SubmitTransactionDisputeRequest::class)));
+        return $this->call(fn () => $this->api->submitTransactionDispute($id, $this->model($body, \Selectwin\Model\SubmitTransactionDisputeRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 }

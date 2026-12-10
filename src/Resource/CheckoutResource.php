@@ -10,95 +10,111 @@ namespace Selectwin\Resource;
  */
 final class CheckoutResource extends AbstractResource
 {
-    public function createPaymentLink(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function createPaymentLink(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createCheckoutPaymentLink($this->model($body, \Selectwin\Model\CreateCheckoutPaymentLinkRequest::class)));
+        return $this->call(fn () => $this->api->createCheckoutPaymentLink($this->model($body, \Selectwin\Model\CreateCheckoutPaymentLinkRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function createSession(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function createSession(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createCheckoutSession($this->model($body, \Selectwin\Model\CreateCheckoutSessionRequest::class)));
+        return $this->call(fn () => $this->api->createCheckoutSession($this->model($body, \Selectwin\Model\CreateCheckoutSessionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function createTelemetryToken(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function createTelemetryToken(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createCheckoutTelemetryToken($id));
+        return $this->call(fn () => $this->api->createCheckoutTelemetryToken($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function deletePaymentLink(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function deletePaymentLink(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->deleteCheckoutPaymentLink($id));
+        return $this->call(fn () => $this->api->deleteCheckoutPaymentLink($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function deleteSession(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function deleteSession(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->deleteCheckoutSession($id));
+        return $this->call(fn () => $this->api->deleteCheckoutSession($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrievePaymentLink(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrievePaymentLink(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getCheckoutPaymentLink($id));
+        return $this->call(fn () => $this->api->getCheckoutPaymentLink($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieveSession(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieveSession(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getCheckoutSession($id));
+        return $this->call(fn () => $this->api->getCheckoutSession($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieveSessionBehavior(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieveSessionBehavior(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getCheckoutSessionBehavior($id));
+        return $this->call(fn () => $this->api->getCheckoutSessionBehavior($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listPaymentLinks(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listPaymentLinks(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listCheckoutPaymentLinks($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listCheckoutPaymentLinks(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function listSessionEvents(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listSessionEvents(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listCheckoutSessionEvents($id));
+        return $this->call(fn () => $this->api->listCheckoutSessionEvents($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listSessions(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listSessions(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listCheckoutSessions($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listCheckoutSessions(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function submitPayment(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function submitPayment(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->submitCheckoutPayment($id, $this->model($body, \Selectwin\Model\SubmitCheckoutPaymentRequest::class)));
+        return $this->call(fn () => $this->api->submitCheckoutPayment($id, $this->model($body, \Selectwin\Model\SubmitCheckoutPaymentRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function testPaymentLink(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function testPaymentLink(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->testCheckoutPaymentLink($id));
+        return $this->call(fn () => $this->api->testCheckoutPaymentLink($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function updatePaymentLink(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function updatePaymentLink(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->updateCheckoutPaymentLink($id, $this->model($body, \Selectwin\Model\UpdateCheckoutPaymentLinkRequest::class)));
+        return $this->call(fn () => $this->api->updateCheckoutPaymentLink($id, $this->model($body, \Selectwin\Model\UpdateCheckoutPaymentLinkRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function updatePaymentLinkPatch(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function updatePaymentLinkPatch(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->updateCheckoutPaymentLinkPatch($id, $this->model($body, \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest::class)));
+        return $this->call(fn () => $this->api->updateCheckoutPaymentLinkPatch($id, $this->model($body, \Selectwin\Model\UpdateCheckoutPaymentLinkPatchRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function updateSession(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function updateSession(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->updateCheckoutSession($id, $this->model($body, \Selectwin\Model\UpdateCheckoutSessionRequest::class)));
+        return $this->call(fn () => $this->api->updateCheckoutSession($id, $this->model($body, \Selectwin\Model\UpdateCheckoutSessionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 }

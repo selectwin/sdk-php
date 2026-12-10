@@ -6,6 +6,15 @@
  * list/create/retrieve/update/passthrough, and emits wrappers delegating to the
  * core Api (with typed-error mapping + array->model coercion).
  *
+ * Sub-account (marketplace) binding: an op whose core signature has
+ * `$x_selectwin_account` (the optional `X-Selectwin-Account` header, declared by the
+ * spec on the ops a platform may run as one of its sub-accounts) gets the resource's
+ * bound account — by name in the typed wrappers (which also take an explicit
+ * `?string $account = null` last), by position/name in the pass-through ones. An op
+ * without that parameter never receives the account. The script refuses to write
+ * anything if an op's Request builder sends the header but its signature has no
+ * `$x_selectwin_account` (or the reverse).
+ *
  * Run: php scripts/gen_resources.php   (after scripts/sync_core.php)
  */
 
@@ -14,7 +23,8 @@ $apiDir = $repo . '/lib/Api';
 $resDir = $repo . '/src/Resource';
 
 $VERB_ALIAS = ['get' => 'retrieve'];
-$RESERVED = ['raw', 'call', 'model', 'constructEvent'];
+$RESERVED = ['raw', 'call', 'model', 'argsWithAccount', 'constructEvent'];
+$ACCOUNT_PARAM = 'x_selectwin_account';
 $ATTR_OVERRIDE = ['productsVariants' => 'variants'];
 
 function splitCamel(string $s): array
@@ -26,7 +36,10 @@ function singular(string $w): string
     return preg_replace('/s$/i', '', $w);
 }
 
-/** Parse the params of `public function <op>(...)` -> [[name, hasDefault], ...] (contentType dropped). */
+/**
+ * Parse the params of `public function <op>(...)` -> [[name, hasDefault, pos], ...] (contentType dropped;
+ * `pos` is the 0-based position in the real signature, contentType included).
+ */
 function parseParams(string $src, string $op): array
 {
     if (!preg_match('/public function ' . preg_quote($op, '/') . '\s*\((.*?)\)\s*(?::|\{)/s', $src, $m)) {
@@ -37,15 +50,17 @@ function parseParams(string $src, string $op): array
         return [];
     }
     $params = [];
+    $pos = 0;
     foreach (explode(',', $raw) as $piece) {
         if (!preg_match('/\$(\w+)/', $piece, $mm)) {
             continue;
         }
         $name = $mm[1];
         if ($name === 'contentType') {
+            $pos++;
             continue;
         }
-        $params[] = ['name' => $name, 'hasDefault' => str_contains($piece, '=')];
+        $params[] = ['name' => $name, 'hasDefault' => str_contains($piece, '='), 'pos' => $pos++];
     }
     return $params;
 }
@@ -68,6 +83,18 @@ function docParamType(string $src, string $op, string $name): ?string
     return null;
 }
 
+/** Does the `<op>Request` builder send the X-Selectwin-Account header? */
+function requestSendsAccountHeader(string $src, string $op): bool
+{
+    $pos = strpos($src, "public function {$op}Request(");
+    if ($pos === false) {
+        return false;
+    }
+    $next = strpos($src, "\n    public function ", $pos + 1);
+    $body = $next === false ? substr($src, $pos) : substr($src, $pos, $next - $pos);
+    return str_contains($body, "\$headerParams['X-Selectwin-Account']");
+}
+
 function deriveAlias(string $op, array $nounWords, array $verbAlias): string
 {
     $words = splitCamel($op);
@@ -84,43 +111,58 @@ function deriveAlias(string $op, array $nounWords, array $verbAlias): string
     return $alias ?: $op;
 }
 
-// Method templates (nowdoc — $ stays literal; %s filled by sprintf).
+// Method templates (nowdoc — $ stays literal; filled by sprintf with numbered args):
+//   %1$s alias, %2$s core op, %3$s model class (body templates),
+//   %4$s extra signature (`, ?string $account = null` when the op takes the header, else ''),
+//   %5$s extra call argument (`, x_selectwin_account: …` when the op takes the header, else ''),
+//   %6$s docblock line (only when the op takes the header, else '').
 $TPL_LIST = <<<'PHP'
-    public function %s(array $params = []): \Selectwin\Pagination\Paginator
+%6$s    public function %1$s(array $params = []%4$s): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->%s($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->%2$s(limit: $l, offset: $o%5$s)),
             $limit,
             $offset,
         );
     }
 PHP;
 $TPL_BODY = <<<'PHP'
-    public function %s(array|object $body)
+%6$s    public function %1$s(array|object $body%4$s)
     {
-        return $this->call(fn () => $this->api->%s($this->model($body, %s::class)));
+        return $this->call(fn () => $this->api->%2$s($this->model($body, %3$s::class)%5$s));
     }
 PHP;
 $TPL_ID = <<<'PHP'
-    public function %s(string $id)
+%6$s    public function %1$s(string $id%4$s)
     {
-        return $this->call(fn () => $this->api->%s($id));
+        return $this->call(fn () => $this->api->%2$s($id%5$s));
     }
 PHP;
 $TPL_ID_BODY = <<<'PHP'
-    public function %s(string $id, array|object $body)
+%6$s    public function %1$s(string $id, array|object $body%4$s)
     {
-        return $this->call(fn () => $this->api->%s($id, $this->model($body, %s::class)));
+        return $this->call(fn () => $this->api->%2$s($id, $this->model($body, %3$s::class)%5$s));
     }
 PHP;
 $TPL_PASS = <<<'PHP'
-    public function %s(mixed ...$args)
+    public function %1$s(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->%s(...$args));
+        return $this->call(fn () => $this->api->%2$s(...$args));
     }
 PHP;
+// Pass-through for an op that takes the header: %3$d is the 0-based position of $x_selectwin_account.
+$TPL_PASS_ACCOUNT = <<<'PHP'
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #%4$d, or by name). */
+    public function %1$s(mixed ...$args)
+    {
+        return $this->call(fn () => $this->api->%2$s(...$this->argsWithAccount($args, %3$d)));
+    }
+PHP;
+$ACCOUNT_SIG = ', ?string $account = null';
+$ACCOUNT_ARG = ", {$ACCOUNT_PARAM}: \$account ?? \$this->account";
+$ACCOUNT_DOC = "    /** @param string|null \$account the sub-account (bus_…) to act as; null = the client's bound account, if any */\n";
 $TPL_CONSTRUCT_EVENT = <<<'PHP'
     /** Verify a webhook signature and return the typed event. */
     public function constructEvent(string $rawBody, ?string $signatureHeader, string $secret, array $options = []): \Selectwin\Webhook\Event
@@ -133,7 +175,10 @@ PHP;
 $files = glob($apiDir . '/*Api.php');
 sort($files);
 $registry = [];
+$outputs = [];
 $totalOps = 0;
+$accountOps = 0;
+$errors = [];
 
 foreach ($files as $file) {
     $src = file_get_contents($file);
@@ -168,6 +213,22 @@ foreach ($files as $file) {
             return $t !== null && str_contains($t, '\\Model\\');
         }));
 
+        $accountPos = null;
+        foreach ($params as $p) {
+            if ($p['name'] === $ACCOUNT_PARAM) {
+                $accountPos = $p['pos'];
+            }
+        }
+        if (($accountPos !== null) !== requestSendsAccountHeader($src, $op)) {
+            $errors[] = "{$class}::{$op}: the X-Selectwin-Account header and the \${$ACCOUNT_PARAM} parameter disagree";
+            continue;
+        }
+        if ($accountPos !== null) {
+            $accountOps++;
+        }
+        // Extra signature / call argument / docblock for the typed templates (empty when the op lacks the header).
+        $acc = $accountPos === null ? ['', '', ''] : [$ACCOUNT_SIG, $ACCOUNT_ARG, $ACCOUNT_DOC];
+
         $alias = deriveAlias($op, $nounWords, $VERB_ALIAS);
         if (in_array($alias, $RESERVED, true) || (isset($used[$alias]) && $used[$alias] !== $op)) {
             $alias = $op;
@@ -176,15 +237,17 @@ foreach ($files as $file) {
         $totalOps++;
 
         if ($hasPaging && count($required) === 0) {
-            $methods[] = sprintf($TPL_LIST, $alias, $op);
+            $methods[] = sprintf($TPL_LIST, $alias, $op, '', ...$acc);
         } elseif (count($required) === 1 && count($bodies) === 1) {
             $model = docParamType($src, $op, $bodies[0]['name']);
-            $methods[] = sprintf($TPL_BODY, $alias, $op, $model);
+            $methods[] = sprintf($TPL_BODY, $alias, $op, $model, ...$acc);
         } elseif (count($required) === 1 && count($ids) === 1) {
-            $methods[] = sprintf($TPL_ID, $alias, $op);
+            $methods[] = sprintf($TPL_ID, $alias, $op, '', ...$acc);
         } elseif (count($required) === 2 && count($ids) === 1 && count($bodies) === 1) {
             $model = docParamType($src, $op, $bodies[0]['name']);
-            $methods[] = sprintf($TPL_ID_BODY, $alias, $op, $model);
+            $methods[] = sprintf($TPL_ID_BODY, $alias, $op, $model, ...$acc);
+        } elseif ($accountPos !== null) {
+            $methods[] = sprintf($TPL_PASS_ACCOUNT, $alias, $op, $accountPos, $accountPos + 1);
         } else {
             $methods[] = sprintf($TPL_PASS, $alias, $op);
         }
@@ -199,8 +262,16 @@ foreach ($files as $file) {
         . "/**\n * GENERATED by scripts/gen_resources.php — DO NOT EDIT.\n"
         . " * Typed wrappers over \\Selectwin\\Api\\{$class}.\n */\n"
         . "final class {$resClass} extends AbstractResource\n{\n{$body}\n}\n";
-    file_put_contents($resDir . "/{$resClass}.php", $php);
+    $outputs[$resDir . "/{$resClass}.php"] = $php;
     $registry[$attr] = [$class, $resClass];
+}
+
+if ($errors !== []) {
+    fwrite(STDERR, "gen_resources: nothing written —\n  " . implode("\n  ", $errors) . "\n");
+    exit(1);
+}
+foreach ($outputs as $path => $php) {
+    file_put_contents($path, $php);
 }
 
 // Registry.
@@ -215,4 +286,4 @@ $reg = "<?php\n\ndeclare(strict_types=1);\n\nnamespace Selectwin\\Resource;\n\n"
     . "    public const MAP = [\n{$rows}    ];\n}\n";
 file_put_contents($resDir . '/ResourceRegistry.php', $reg);
 
-echo 'wrote ' . count($registry) . " resources, {$totalOps} ops -> src/Resource/\n";
+echo 'wrote ' . count($registry) . " resources, {$totalOps} ops ({$accountOps} take X-Selectwin-Account) -> src/Resource/\n";

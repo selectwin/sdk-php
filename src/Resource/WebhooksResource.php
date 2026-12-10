@@ -10,82 +10,94 @@ namespace Selectwin\Resource;
  */
 final class WebhooksResource extends AbstractResource
 {
-    public function createEndpoint(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function createEndpoint(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createWebhookEndpoint($this->model($body, \Selectwin\Model\CreateWebhookEndpointRequest::class)));
+        return $this->call(fn () => $this->api->createWebhookEndpoint($this->model($body, \Selectwin\Model\CreateWebhookEndpointRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #2, or by name). */
     public function deleteEndpoint(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->deleteWebhookEndpoint(...$args));
+        return $this->call(fn () => $this->api->deleteWebhookEndpoint(...$this->argsWithAccount($args, 1)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #2, or by name). */
     public function retrieveEndpoint(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->getWebhookEndpoint(...$args));
+        return $this->call(fn () => $this->api->getWebhookEndpoint(...$this->argsWithAccount($args, 1)));
     }
 
-    public function retrieveEvent(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieveEvent(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getWebhookEvent($id));
+        return $this->call(fn () => $this->api->getWebhookEvent($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listDispatches(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listDispatches(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listWebhookDispatches($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listWebhookDispatches(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function listEndpoints(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listEndpoints(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listWebhookEndpoints($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listWebhookEndpoints(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function listEvents(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listEvents(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listWebhookEvents($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listWebhookEvents(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #2, or by name). */
     public function redispatch(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->redispatchWebhook(...$args));
+        return $this->call(fn () => $this->api->redispatchWebhook(...$this->argsWithAccount($args, 1)));
     }
 
-    public function resendEvent(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function resendEvent(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->resendWebhookEvent($id));
+        return $this->call(fn () => $this->api->resendWebhookEvent($id, x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #2, or by name). */
     public function rotateSecret(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->rotateWebhookSecret(...$args));
+        return $this->call(fn () => $this->api->rotateWebhookSecret(...$this->argsWithAccount($args, 1)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function testEndpoint(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->testWebhookEndpoint(...$args));
+        return $this->call(fn () => $this->api->testWebhookEndpoint(...$this->argsWithAccount($args, 2)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function updateEndpoint(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->updateWebhookEndpoint(...$args));
+        return $this->call(fn () => $this->api->updateWebhookEndpoint(...$this->argsWithAccount($args, 2)));
     }
 
     /** Verify a webhook signature and return the typed event. */

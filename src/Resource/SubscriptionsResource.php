@@ -10,149 +10,177 @@ namespace Selectwin\Resource;
  */
 final class SubscriptionsResource extends AbstractResource
 {
-    public function addItem(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function addItem(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->addSubscriptionItem($id, $this->model($body, \Selectwin\Model\AddSubscriptionItemRequest::class)));
+        return $this->call(fn () => $this->api->addSubscriptionItem($id, $this->model($body, \Selectwin\Model\AddSubscriptionItemRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function addSplit(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function addSplit(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->addSubscriptionSplit($id, $this->model($body, \Selectwin\Model\CreateSubscriptionRequestSplitsInner::class)));
+        return $this->call(fn () => $this->api->addSubscriptionSplit($id, $this->model($body, \Selectwin\Model\CreateSubscriptionRequestSplitsInner::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function addThreshold(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function addThreshold(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->addSubscriptionThreshold($id, $this->model($body, \Selectwin\Model\AddSubscriptionThresholdRequest::class)));
+        return $this->call(fn () => $this->api->addSubscriptionThreshold($id, $this->model($body, \Selectwin\Model\AddSubscriptionThresholdRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function cancel(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function cancel(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->cancelSubscription($id, $this->model($body, \Selectwin\Model\CancelSubscriptionRequest::class)));
+        return $this->call(fn () => $this->api->cancelSubscription($id, $this->model($body, \Selectwin\Model\CancelSubscriptionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function create(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function create(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createSubscription($this->model($body, \Selectwin\Model\CreateSubscriptionRequest::class)));
+        return $this->call(fn () => $this->api->createSubscription($this->model($body, \Selectwin\Model\CreateSubscriptionRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieve(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieve(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getSubscription($id));
+        return $this->call(fn () => $this->api->getSubscription($id, x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function retrieveCycle(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->getSubscriptionCycle(...$args));
+        return $this->call(fn () => $this->api->getSubscriptionCycle(...$this->argsWithAccount($args, 2)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function retrieveCycleUsage(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->getSubscriptionCycleUsage(...$args));
+        return $this->call(fn () => $this->api->getSubscriptionCycleUsage(...$this->argsWithAccount($args, 2)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function retrieveItem(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->getSubscriptionItem(...$args));
+        return $this->call(fn () => $this->api->getSubscriptionItem(...$this->argsWithAccount($args, 2)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function retrieveSplit(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->getSubscriptionSplit(...$args));
+        return $this->call(fn () => $this->api->getSubscriptionSplit(...$this->argsWithAccount($args, 2)));
     }
 
-    public function listCycles(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listCycles(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listSubscriptionCycles($id));
+        return $this->call(fn () => $this->api->listSubscriptionCycles($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listItems(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listItems(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listSubscriptionItems($id));
+        return $this->call(fn () => $this->api->listSubscriptionItems($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listSplits(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listSplits(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listSubscriptionSplits($id));
+        return $this->call(fn () => $this->api->listSubscriptionSplits($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listThresholds(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listThresholds(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listSubscriptionThresholds($id));
+        return $this->call(fn () => $this->api->listSubscriptionThresholds($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listUsage(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listUsage(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listSubscriptionUsage($id));
+        return $this->call(fn () => $this->api->listSubscriptionUsage($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function list(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function list(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listSubscriptions($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listSubscriptions(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function pause(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function pause(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->pauseSubscription($id));
+        return $this->call(fn () => $this->api->pauseSubscription($id, x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #4, or by name). */
     public function recordUsage(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->recordSubscriptionUsage(...$args));
+        return $this->call(fn () => $this->api->recordSubscriptionUsage(...$this->argsWithAccount($args, 3)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function removeItem(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->removeSubscriptionItem(...$args));
+        return $this->call(fn () => $this->api->removeSubscriptionItem(...$this->argsWithAccount($args, 2)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function removeSplit(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->removeSubscriptionSplit(...$args));
+        return $this->call(fn () => $this->api->removeSubscriptionSplit(...$this->argsWithAccount($args, 2)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function removeThreshold(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->removeSubscriptionThreshold(...$args));
+        return $this->call(fn () => $this->api->removeSubscriptionThreshold(...$this->argsWithAccount($args, 2)));
     }
 
-    public function renewCycle(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function renewCycle(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->renewSubscriptionCycle($id));
+        return $this->call(fn () => $this->api->renewSubscriptionCycle($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function requestCardUpdate(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function requestCardUpdate(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->requestSubscriptionCardUpdate($id));
+        return $this->call(fn () => $this->api->requestSubscriptionCardUpdate($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function resume(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function resume(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->resumeSubscription($id));
+        return $this->call(fn () => $this->api->resumeSubscription($id, x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #4, or by name). */
     public function updateItem(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->updateSubscriptionItem(...$args));
+        return $this->call(fn () => $this->api->updateSubscriptionItem(...$this->argsWithAccount($args, 3)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #4, or by name). */
     public function updateItemPut(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->updateSubscriptionItemPut(...$args));
+        return $this->call(fn () => $this->api->updateSubscriptionItemPut(...$this->argsWithAccount($args, 3)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #4, or by name). */
     public function updateSplit(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->updateSubscriptionSplit(...$args));
+        return $this->call(fn () => $this->api->updateSubscriptionSplit(...$this->argsWithAccount($args, 3)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #4, or by name). */
     public function updateSplitPut(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->updateSubscriptionSplitPut(...$args));
+        return $this->call(fn () => $this->api->updateSubscriptionSplitPut(...$this->argsWithAccount($args, 3)));
     }
 }

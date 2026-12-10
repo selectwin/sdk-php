@@ -10,39 +10,45 @@ namespace Selectwin\Resource;
  */
 final class AddressesResource extends AbstractResource
 {
-    public function createAddress(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function createAddress(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createAddress($this->model($body, \Selectwin\Model\CreateAddressRequest::class)));
+        return $this->call(fn () => $this->api->createAddress($this->model($body, \Selectwin\Model\CreateAddressRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function deleteAddress(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function deleteAddress(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->deleteAddress($id));
+        return $this->call(fn () => $this->api->deleteAddress($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieveAddress(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieveAddress(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getAddress($id));
+        return $this->call(fn () => $this->api->getAddress($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function list(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function list(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listAddresses($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listAddresses(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function updateAddress(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function updateAddress(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->updateAddress($id, $this->model($body, \Selectwin\Model\UpdateAddressRequest::class)));
+        return $this->call(fn () => $this->api->updateAddress($id, $this->model($body, \Selectwin\Model\UpdateAddressRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function updateAddressPatch(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function updateAddressPatch(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->updateAddressPatch($id, $this->model($body, \Selectwin\Model\UpdateAddressRequest::class)));
+        return $this->call(fn () => $this->api->updateAddressPatch($id, $this->model($body, \Selectwin\Model\UpdateAddressRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 }

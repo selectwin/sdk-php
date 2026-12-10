@@ -10,22 +10,25 @@ namespace Selectwin\Resource;
  */
 final class WithdrawalsResource extends AbstractResource
 {
-    public function create(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function create(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createWithdrawal($this->model($body, \Selectwin\Model\CreateWithdrawalRequest::class)));
+        return $this->call(fn () => $this->api->createWithdrawal($this->model($body, \Selectwin\Model\CreateWithdrawalRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieve(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieve(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getWithdrawal($id));
+        return $this->call(fn () => $this->api->getWithdrawal($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function list(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function list(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listWithdrawals($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listWithdrawals(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );

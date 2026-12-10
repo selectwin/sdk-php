@@ -10,54 +10,63 @@ namespace Selectwin\Resource;
  */
 final class ProductsVariantsResource extends AbstractResource
 {
-    public function create(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function create(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createProductVariant($id, $this->model($body, \Selectwin\Model\CreateProductRequestVariantsInner::class)));
+        return $this->call(fn () => $this->api->createProductVariant($id, $this->model($body, \Selectwin\Model\CreateProductRequestVariantsInner::class), x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function delete(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->deleteProductVariant(...$args));
+        return $this->call(fn () => $this->api->deleteProductVariant(...$this->argsWithAccount($args, 2)));
     }
 
-    public function deleteVariant(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function deleteVariant(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->deleteVariant($id));
+        return $this->call(fn () => $this->api->deleteVariant($id, x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #3, or by name). */
     public function retrieve(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->getProductVariant(...$args));
+        return $this->call(fn () => $this->api->getProductVariant(...$this->argsWithAccount($args, 2)));
     }
 
-    public function getVariant(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function getVariant(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getVariant($id));
+        return $this->call(fn () => $this->api->getVariant($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function listAll(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listAll(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listAllVariants($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listAllVariants(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function list(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function list(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->listProductVariants($id));
+        return $this->call(fn () => $this->api->listProductVariants($id, x_selectwin_account: $account ?? $this->account));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #4, or by name). */
     public function update(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->updateProductVariant(...$args));
+        return $this->call(fn () => $this->api->updateProductVariant(...$this->argsWithAccount($args, 3)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #4, or by name). */
     public function updatePut(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->updateProductVariantPut(...$args));
+        return $this->call(fn () => $this->api->updateProductVariantPut(...$this->argsWithAccount($args, 3)));
     }
 }

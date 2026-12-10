@@ -10,39 +10,45 @@ namespace Selectwin\Resource;
  */
 final class ProductsResource extends AbstractResource
 {
-    public function create(array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function create(array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->createProduct($this->model($body, \Selectwin\Model\CreateProductRequest::class)));
+        return $this->call(fn () => $this->api->createProduct($this->model($body, \Selectwin\Model\CreateProductRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function delete(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function delete(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->deleteProduct($id));
+        return $this->call(fn () => $this->api->deleteProduct($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function retrieve(string $id)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function retrieve(string $id, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->getProduct($id));
+        return $this->call(fn () => $this->api->getProduct($id, x_selectwin_account: $account ?? $this->account));
     }
 
-    public function list(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function list(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listProducts($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listProducts(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function update(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function update(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->updateProduct($id, $this->model($body, \Selectwin\Model\UpdateProductPutRequest::class)));
+        return $this->call(fn () => $this->api->updateProduct($id, $this->model($body, \Selectwin\Model\UpdateProductPutRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 
-    public function updatePut(string $id, array|object $body)
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function updatePut(string $id, array|object $body, ?string $account = null)
     {
-        return $this->call(fn () => $this->api->updateProductPut($id, $this->model($body, \Selectwin\Model\UpdateProductPutRequest::class)));
+        return $this->call(fn () => $this->api->updateProductPut($id, $this->model($body, \Selectwin\Model\UpdateProductPutRequest::class), x_selectwin_account: $account ?? $this->account));
     }
 }

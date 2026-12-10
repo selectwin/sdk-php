@@ -10,33 +10,37 @@ namespace Selectwin\Resource;
  */
 final class FinanceResource extends AbstractResource
 {
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #1, or by name). */
     public function createDebtSettlement(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->createDebtSettlement(...$args));
+        return $this->call(fn () => $this->api->createDebtSettlement(...$this->argsWithAccount($args, 0)));
     }
 
+    /** Sends the bound sub-account unless you pass `x_selectwin_account` (argument #1, or by name). */
     public function retrieveBalance(mixed ...$args)
     {
-        return $this->call(fn () => $this->api->getBalance(...$args));
+        return $this->call(fn () => $this->api->getBalance(...$this->argsWithAccount($args, 0)));
     }
 
-    public function listBalanceHistory(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listBalanceHistory(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listBalanceHistory($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listBalanceHistory(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );
     }
 
-    public function listDebtSettlements(array $params = []): \Selectwin\Pagination\Paginator
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function listDebtSettlements(array $params = [], ?string $account = null): \Selectwin\Pagination\Paginator
     {
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listDebtSettlements($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listDebtSettlements(limit: $l, offset: $o, x_selectwin_account: $account ?? $this->account)),
             $limit,
             $offset,
         );

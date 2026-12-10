@@ -100,7 +100,7 @@ final class MarketplaceResource extends AbstractResource
         $limit = (int) ($params['limit'] ?? 20);
         $offset = (int) ($params['offset'] ?? 0);
         return new \Selectwin\Pagination\Paginator(
-            fn (int $l, int $o) => $this->call(fn () => $this->api->listSubAccounts($l, $o)),
+            fn (int $l, int $o) => $this->call(fn () => $this->api->listSubAccounts(limit: $l, offset: $o)),
             $limit,
             $offset,
         );
