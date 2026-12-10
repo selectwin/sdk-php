@@ -60,7 +60,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
     protected static $openAPITypes = [
         'enabled' => 'bool',
         'sub_account_count' => 'int',
-        'sub_account_limit' => 'int',
         'is_sub_account' => 'bool',
         'approval_status' => '\Selectwin\Model\GetMarketplaceStatus200ResponseApprovalStatus'
     ];
@@ -75,7 +74,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
     protected static $openAPIFormats = [
         'enabled' => null,
         'sub_account_count' => null,
-        'sub_account_limit' => null,
         'is_sub_account' => null,
         'approval_status' => null
     ];
@@ -88,7 +86,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
     protected static array $openAPINullables = [
         'enabled' => false,
         'sub_account_count' => false,
-        'sub_account_limit' => false,
         'is_sub_account' => false,
         'approval_status' => false
     ];
@@ -181,7 +178,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
     protected static $attributeMap = [
         'enabled' => 'enabled',
         'sub_account_count' => 'subAccountCount',
-        'sub_account_limit' => 'subAccountLimit',
         'is_sub_account' => 'isSubAccount',
         'approval_status' => 'approvalStatus'
     ];
@@ -194,7 +190,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
     protected static $setters = [
         'enabled' => 'setEnabled',
         'sub_account_count' => 'setSubAccountCount',
-        'sub_account_limit' => 'setSubAccountLimit',
         'is_sub_account' => 'setIsSubAccount',
         'approval_status' => 'setApprovalStatus'
     ];
@@ -207,7 +202,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
     protected static $getters = [
         'enabled' => 'getEnabled',
         'sub_account_count' => 'getSubAccountCount',
-        'sub_account_limit' => 'getSubAccountLimit',
         'is_sub_account' => 'getIsSubAccount',
         'approval_status' => 'getApprovalStatus'
     ];
@@ -271,7 +265,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
     {
         $this->setIfExists('enabled', $data ?? [], null);
         $this->setIfExists('sub_account_count', $data ?? [], null);
-        $this->setIfExists('sub_account_limit', $data ?? [], null);
         $this->setIfExists('is_sub_account', $data ?? [], null);
         $this->setIfExists('approval_status', $data ?? [], null);
     }
@@ -308,9 +301,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
         }
         if ($this->container['sub_account_count'] === null) {
             $invalidProperties[] = "'sub_account_count' can't be null";
-        }
-        if ($this->container['sub_account_limit'] === null) {
-            $invalidProperties[] = "'sub_account_limit' can't be null";
         }
         if ($this->container['is_sub_account'] === null) {
             $invalidProperties[] = "'is_sub_account' can't be null";
@@ -383,33 +373,6 @@ class GetMarketplaceStatus200Response implements ModelInterface, ArrayAccess, \J
             throw new \InvalidArgumentException('non-nullable sub_account_count cannot be null');
         }
         $this->container['sub_account_count'] = $sub_account_count;
-
-        return $this;
-    }
-
-    /**
-     * Gets sub_account_limit
-     *
-     * @return int
-     */
-    public function getSubAccountLimit()
-    {
-        return $this->container['sub_account_limit'];
-    }
-
-    /**
-     * Sets sub_account_limit
-     *
-     * @param int $sub_account_limit How many sub-accounts you may have.
-     *
-     * @return self
-     */
-    public function setSubAccountLimit($sub_account_limit)
-    {
-        if (is_null($sub_account_limit)) {
-            throw new \InvalidArgumentException('non-nullable sub_account_limit cannot be null');
-        }
-        $this->container['sub_account_limit'] = $sub_account_limit;
 
         return $this;
     }

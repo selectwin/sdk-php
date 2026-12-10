@@ -33,6 +33,10 @@ function splitCamel(string $s): array
 }
 function singular(string $w): string
 {
+    // `Companies` -> `Company` (so `getCompanyFees` in CompaniesApi is `companies->retrieveFees`); else drop an `s`.
+    if (preg_match('/ies$/i', $w)) {
+        return preg_replace('/ies$/i', 'y', $w);
+    }
     return preg_replace('/s$/i', '', $w);
 }
 

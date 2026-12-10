@@ -15,6 +15,7 @@ final class ResourceRegistry
         'addresses' => [\Selectwin\Api\AddressesApi::class, \Selectwin\Resource\AddressesResource::class],
         'cards' => [\Selectwin\Api\CardsApi::class, \Selectwin\Resource\CardsResource::class],
         'checkout' => [\Selectwin\Api\CheckoutApi::class, \Selectwin\Resource\CheckoutResource::class],
+        'companies' => [\Selectwin\Api\CompaniesApi::class, \Selectwin\Resource\CompaniesResource::class],
         'coupons' => [\Selectwin\Api\CouponsApi::class, \Selectwin\Resource\CouponsResource::class],
         'customers' => [\Selectwin\Api\CustomersApi::class, \Selectwin\Resource\CustomersResource::class],
         'finance' => [\Selectwin\Api\FinanceApi::class, \Selectwin\Resource\FinanceResource::class],

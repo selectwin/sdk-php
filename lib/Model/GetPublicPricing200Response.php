@@ -62,7 +62,9 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         'currency' => 'string',
         'effective_at' => 'string',
         'products' => '\Selectwin\Model\GetPublicPricing200ResponseProductsInner[]',
-        'fees' => 'Null'
+        'fees' => '\Selectwin\Model\GetPublicPricing200ResponseFees',
+        'usage' => '\Selectwin\Model\GetPublicPricing200ResponseUsage',
+        'installment_interest' => '\Selectwin\Model\GetPublicPricing200ResponseInstallmentInterest'
     ];
 
     /**
@@ -77,7 +79,9 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         'currency' => null,
         'effective_at' => null,
         'products' => null,
-        'fees' => null
+        'fees' => null,
+        'usage' => null,
+        'installment_interest' => null
     ];
 
     /**
@@ -90,7 +94,9 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         'currency' => false,
         'effective_at' => false,
         'products' => false,
-        'fees' => false
+        'fees' => false,
+        'usage' => false,
+        'installment_interest' => false
     ];
 
     /**
@@ -183,7 +189,9 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         'currency' => 'currency',
         'effective_at' => 'effectiveAt',
         'products' => 'products',
-        'fees' => 'fees'
+        'fees' => 'fees',
+        'usage' => 'usage',
+        'installment_interest' => 'installmentInterest'
     ];
 
     /**
@@ -196,7 +204,9 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         'currency' => 'setCurrency',
         'effective_at' => 'setEffectiveAt',
         'products' => 'setProducts',
-        'fees' => 'setFees'
+        'fees' => 'setFees',
+        'usage' => 'setUsage',
+        'installment_interest' => 'setInstallmentInterest'
     ];
 
     /**
@@ -209,7 +219,9 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         'currency' => 'getCurrency',
         'effective_at' => 'getEffectiveAt',
         'products' => 'getProducts',
-        'fees' => 'getFees'
+        'fees' => 'getFees',
+        'usage' => 'getUsage',
+        'installment_interest' => 'getInstallmentInterest'
     ];
 
     /**
@@ -300,6 +312,8 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         $this->setIfExists('effective_at', $data ?? [], null);
         $this->setIfExists('products', $data ?? [], null);
         $this->setIfExists('fees', $data ?? [], null);
+        $this->setIfExists('usage', $data ?? [], null);
+        $this->setIfExists('installment_interest', $data ?? [], null);
     }
 
     /**
@@ -361,6 +375,12 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
         }
         if ($this->container['fees'] === null) {
             $invalidProperties[] = "'fees' can't be null";
+        }
+        if ($this->container['usage'] === null) {
+            $invalidProperties[] = "'usage' can't be null";
+        }
+        if ($this->container['installment_interest'] === null) {
+            $invalidProperties[] = "'installment_interest' can't be null";
         }
         return $invalidProperties;
     }
@@ -464,7 +484,7 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
     /**
      * Sets effective_at
      *
-     * @param string $effective_at The last change of what this response serves (greatest updatedAt among the products and plans served).
+     * @param string $effective_at The last change of anything this response serves: the products and plans, the Standard Plan fees, the usage prices and the default installment interest. `null` when that date is not known.
      *
      * @return self
      */
@@ -508,7 +528,7 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
     /**
      * Gets fees
      *
-     * @return Null
+     * @return \Selectwin\Model\GetPublicPricing200ResponseFees
      */
     public function getFees()
     {
@@ -518,7 +538,7 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
     /**
      * Sets fees
      *
-     * @param Null $fees The public fee table does not exist yet: always null for now — the fee is the account's own.
+     * @param \Selectwin\Model\GetPublicPricing200ResponseFees $fees fees
      *
      * @return self
      */
@@ -528,6 +548,60 @@ class GetPublicPricing200Response implements ModelInterface, ArrayAccess, \JsonS
             throw new \InvalidArgumentException('non-nullable fees cannot be null');
         }
         $this->container['fees'] = $fees;
+
+        return $this;
+    }
+
+    /**
+     * Gets usage
+     *
+     * @return \Selectwin\Model\GetPublicPricing200ResponseUsage
+     */
+    public function getUsage()
+    {
+        return $this->container['usage'];
+    }
+
+    /**
+     * Sets usage
+     *
+     * @param \Selectwin\Model\GetPublicPricing200ResponseUsage $usage usage
+     *
+     * @return self
+     */
+    public function setUsage($usage)
+    {
+        if (is_null($usage)) {
+            throw new \InvalidArgumentException('non-nullable usage cannot be null');
+        }
+        $this->container['usage'] = $usage;
+
+        return $this;
+    }
+
+    /**
+     * Gets installment_interest
+     *
+     * @return \Selectwin\Model\GetPublicPricing200ResponseInstallmentInterest
+     */
+    public function getInstallmentInterest()
+    {
+        return $this->container['installment_interest'];
+    }
+
+    /**
+     * Sets installment_interest
+     *
+     * @param \Selectwin\Model\GetPublicPricing200ResponseInstallmentInterest $installment_interest installment_interest
+     *
+     * @return self
+     */
+    public function setInstallmentInterest($installment_interest)
+    {
+        if (is_null($installment_interest)) {
+            throw new \InvalidArgumentException('non-nullable installment_interest cannot be null');
+        }
+        $this->container['installment_interest'] = $installment_interest;
 
         return $this;
     }

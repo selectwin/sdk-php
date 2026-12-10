@@ -510,7 +510,7 @@ class CreateMarketplacePlanRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets card_brand_fees
      *
-     * @param \Selectwin\Model\CreateMarketplacePlanRequestCardBrandFeesInner[]|null $card_brand_fees The card fee per brand and number of installments — what the sub-account pays on a card sale of that brand. A brand not listed pays the plan’s `credit`/`debit`; an unset cell is charged at your own rate (no margin). Each item is its own brand.
+     * @param \Selectwin\Model\CreateMarketplacePlanRequestCardBrandFeesInner[]|null $card_brand_fees The card fee per brand and number of installments. On credit the sub-account pays ONE rate per number of installments, on every brand: the highest of the sheet for that number — send the same `credit` for every brand. On debit each brand pays its own; a brand not listed pays the plan’s `debit`, and an unset debit is charged at your own rate (no margin). Each item is its own brand.
      *
      * @return self
      */

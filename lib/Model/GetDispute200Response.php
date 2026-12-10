@@ -73,7 +73,7 @@ class GetDispute200Response implements ModelInterface, ArrayAccess, \JsonSeriali
         'decided_at' => 'string',
         'deadline' => '\Selectwin\Model\ListDisputes200ResponseDataInnerDeadline',
         'defensible' => 'bool',
-        'evidence' => '\Selectwin\Model\GetDispute200ResponseEvidence',
+        'evidence' => '\Selectwin\Model\ListDisputes200ResponseDataInnerEvidence',
         'awaiting_documents' => 'bool',
         'created_at' => 'string',
         'updated_at' => 'string'
@@ -951,7 +951,7 @@ class GetDispute200Response implements ModelInterface, ArrayAccess, \JsonSeriali
     /**
      * Gets evidence
      *
-     * @return \Selectwin\Model\GetDispute200ResponseEvidence
+     * @return \Selectwin\Model\ListDisputes200ResponseDataInnerEvidence
      */
     public function getEvidence()
     {
@@ -961,7 +961,7 @@ class GetDispute200Response implements ModelInterface, ArrayAccess, \JsonSeriali
     /**
      * Sets evidence
      *
-     * @param \Selectwin\Model\GetDispute200ResponseEvidence $evidence evidence
+     * @param \Selectwin\Model\ListDisputes200ResponseDataInnerEvidence $evidence evidence
      *
      * @return self
      */

@@ -1151,7 +1151,7 @@ class UpdateCheckoutSessionRequest implements ModelInterface, ArrayAccess, \Json
     /**
      * Sets integration_type
      *
-     * @param string|null $integration_type Type of the integration the session belongs to (e.g. `woocommerce`).
+     * @param string|null $integration_type Type of the integration the session belongs to: the type slug of the integration that generated it.
      *
      * @return self
      */

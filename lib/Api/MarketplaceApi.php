@@ -233,7 +233,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\AssignSubAccountPlan200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\AssignSubAccountPlan200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
     public function assignSubAccountPlan($company_id, $assign_sub_account_plan_request, string $contentType = self::contentTypes['assignSubAccountPlan'][0])
     {
@@ -252,7 +252,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\AssignSubAccountPlan200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\AssignSubAccountPlan200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
     public function assignSubAccountPlanWithHttpInfo($company_id, $assign_sub_account_plan_request, string $contentType = self::contentTypes['assignSubAccountPlan'][0])
     {
@@ -307,6 +307,12 @@ class MarketplaceApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -375,6 +381,14 @@ class MarketplaceApi
                     $e->setResponseObject($data);
                     throw $e;
                 case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
                         '\Selectwin\Model\ListCustomers403Response',
@@ -1709,7 +1723,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListMarketplacePlans200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateMarketplacePlan201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
     public function createMarketplacePlan($create_marketplace_plan_request, string $contentType = self::contentTypes['createMarketplacePlan'][0])
     {
@@ -1727,7 +1741,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListMarketplacePlans200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateMarketplacePlan201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
     public function createMarketplacePlanWithHttpInfo($create_marketplace_plan_request, string $contentType = self::contentTypes['createMarketplacePlan'][0])
     {
@@ -1759,7 +1773,7 @@ class MarketplaceApi
             switch($statusCode) {
                 case 201:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                        '\Selectwin\Model\CreateMarketplacePlan201Response',
                         $request,
                         $response,
                     );
@@ -1811,7 +1825,7 @@ class MarketplaceApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                '\Selectwin\Model\CreateMarketplacePlan201Response',
                 $request,
                 $response,
             );
@@ -1820,7 +1834,7 @@ class MarketplaceApi
                 case 201:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                        '\Selectwin\Model\CreateMarketplacePlan201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -1906,7 +1920,7 @@ class MarketplaceApi
      */
     public function createMarketplacePlanAsyncWithHttpInfo($create_marketplace_plan_request, string $contentType = self::contentTypes['createMarketplacePlan'][0])
     {
-        $returnType = '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner';
+        $returnType = '\Selectwin\Model\CreateMarketplacePlan201Response';
         $request = $this->createMarketplacePlanRequest($create_marketplace_plan_request, $contentType);
 
         return $this->client
@@ -2415,7 +2429,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\CreateSubAccountKycLink201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateSubAccountKycLink201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
     public function createSubAccountKycLink($company_id, string $contentType = self::contentTypes['createSubAccountKycLink'][0])
     {
@@ -2433,7 +2447,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\CreateSubAccountKycLink201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateSubAccountKycLink201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
     public function createSubAccountKycLinkWithHttpInfo($company_id, string $contentType = self::contentTypes['createSubAccountKycLink'][0])
     {
@@ -2482,6 +2496,12 @@ class MarketplaceApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -2542,6 +2562,14 @@ class MarketplaceApi
                     $e->setResponseObject($data);
                     throw $e;
                 case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
                         '\Selectwin\Model\ListCustomers403Response',
@@ -3705,7 +3733,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListMarketplacePlans200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateMarketplacePlan201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
     public function getMarketplacePlan($plan_id, string $contentType = self::contentTypes['getMarketplacePlan'][0])
     {
@@ -3723,7 +3751,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListMarketplacePlans200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateMarketplacePlan201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
     public function getMarketplacePlanWithHttpInfo($plan_id, string $contentType = self::contentTypes['getMarketplacePlan'][0])
     {
@@ -3755,7 +3783,7 @@ class MarketplaceApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                        '\Selectwin\Model\CreateMarketplacePlan201Response',
                         $request,
                         $response,
                     );
@@ -3801,7 +3829,7 @@ class MarketplaceApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                '\Selectwin\Model\CreateMarketplacePlan201Response',
                 $request,
                 $response,
             );
@@ -3810,7 +3838,7 @@ class MarketplaceApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                        '\Selectwin\Model\CreateMarketplacePlan201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -3888,7 +3916,7 @@ class MarketplaceApi
      */
     public function getMarketplacePlanAsyncWithHttpInfo($plan_id, string $contentType = self::contentTypes['getMarketplacePlan'][0])
     {
-        $returnType = '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner';
+        $returnType = '\Selectwin\Model\CreateMarketplacePlan201Response';
         $request = $this->getMarketplacePlanRequest($plan_id, $contentType);
 
         return $this->client
@@ -7442,7 +7470,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\RevokeSubAccountKycLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\RevokeSubAccountKycLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
     public function revokeSubAccountKycLink($company_id, string $contentType = self::contentTypes['revokeSubAccountKycLink'][0])
     {
@@ -7460,7 +7488,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\RevokeSubAccountKycLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\RevokeSubAccountKycLink200Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
     public function revokeSubAccountKycLinkWithHttpInfo($company_id, string $contentType = self::contentTypes['revokeSubAccountKycLink'][0])
     {
@@ -7509,6 +7537,12 @@ class MarketplaceApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -7569,6 +7603,14 @@ class MarketplaceApi
                     $e->setResponseObject($data);
                     throw $e;
                 case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
                         '\Selectwin\Model\ListCustomers403Response',
@@ -10270,7 +10312,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\ListMarketplacePlans200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateMarketplacePlan201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
     public function updateMarketplacePlan($plan_id, $update_marketplace_plan_request, string $contentType = self::contentTypes['updateMarketplacePlan'][0])
     {
@@ -10289,7 +10331,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\ListMarketplacePlans200ResponseDataInner|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateMarketplacePlan201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
     public function updateMarketplacePlanWithHttpInfo($plan_id, $update_marketplace_plan_request, string $contentType = self::contentTypes['updateMarketplacePlan'][0])
     {
@@ -10321,7 +10363,7 @@ class MarketplaceApi
             switch($statusCode) {
                 case 200:
                     return $this->handleResponseWithDataType(
-                        '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                        '\Selectwin\Model\CreateMarketplacePlan201Response',
                         $request,
                         $response,
                     );
@@ -10379,7 +10421,7 @@ class MarketplaceApi
             }
 
             return $this->handleResponseWithDataType(
-                '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                '\Selectwin\Model\CreateMarketplacePlan201Response',
                 $request,
                 $response,
             );
@@ -10388,7 +10430,7 @@ class MarketplaceApi
                 case 200:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
-                        '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner',
+                        '\Selectwin\Model\CreateMarketplacePlan201Response',
                         $e->getResponseHeaders()
                     );
                     $e->setResponseObject($data);
@@ -10484,7 +10526,7 @@ class MarketplaceApi
      */
     public function updateMarketplacePlanAsyncWithHttpInfo($plan_id, $update_marketplace_plan_request, string $contentType = self::contentTypes['updateMarketplacePlan'][0])
     {
-        $returnType = '\Selectwin\Model\ListMarketplacePlans200ResponseDataInner';
+        $returnType = '\Selectwin\Model\CreateMarketplacePlan201Response';
         $request = $this->updateMarketplacePlanRequest($plan_id, $update_marketplace_plan_request, $contentType);
 
         return $this->client
@@ -10653,7 +10695,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return \Selectwin\Model\CreateSubAccount201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
+     * @return \Selectwin\Model\CreateSubAccount201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response
      */
     public function updateSubAccount($company_id, $update_sub_account_request, string $contentType = self::contentTypes['updateSubAccount'][0])
     {
@@ -10672,7 +10714,7 @@ class MarketplaceApi
      *
      * @throws \Selectwin\ApiException on non-2xx response or if the response body is not in the expected format
      * @throws \InvalidArgumentException
-     * @return array of \Selectwin\Model\CreateSubAccount201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
+     * @return array of \Selectwin\Model\CreateSubAccount201Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response|\Selectwin\Model\ListCustomers403Response, HTTP status code, HTTP response headers (array of strings)
      */
     public function updateSubAccountWithHttpInfo($company_id, $update_sub_account_request, string $contentType = self::contentTypes['updateSubAccount'][0])
     {
@@ -10727,6 +10769,12 @@ class MarketplaceApi
                         $response,
                     );
                 case 404:
+                    return $this->handleResponseWithDataType(
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $request,
+                        $response,
+                    );
+                case 409:
                     return $this->handleResponseWithDataType(
                         '\Selectwin\Model\ListCustomers403Response',
                         $request,
@@ -10795,6 +10843,14 @@ class MarketplaceApi
                     $e->setResponseObject($data);
                     throw $e;
                 case 404:
+                    $data = ObjectSerializer::deserialize(
+                        $e->getResponseBody(),
+                        '\Selectwin\Model\ListCustomers403Response',
+                        $e->getResponseHeaders()
+                    );
+                    $e->setResponseObject($data);
+                    throw $e;
+                case 409:
                     $data = ObjectSerializer::deserialize(
                         $e->getResponseBody(),
                         '\Selectwin\Model\ListCustomers403Response',

@@ -414,7 +414,7 @@ class GetPublicPricing200ResponseProductsInnerPlansInnerMetersInner implements M
     /**
      * Sets code
      *
-     * @param string $code records (Lince) · storage, bandwidth (Club, in bytes) · dispatches (apps) · sms (SmartOps - SMS) · domains (custom domain).
+     * @param string $code records (Lince) · videoMinutes, bandwidth (Club; bandwidth in bytes) · dispatches (apps) · domains (custom domain).
      *
      * @return self
      */

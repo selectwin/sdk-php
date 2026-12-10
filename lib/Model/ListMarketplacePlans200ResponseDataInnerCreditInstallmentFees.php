@@ -1,6 +1,6 @@
 <?php
 /**
- * GetDispute200ResponseEvidence
+ * ListMarketplacePlans200ResponseDataInnerCreditInstallmentFees
  *
  * PHP version 8.1
  *
@@ -33,16 +33,16 @@ use \ArrayAccess;
 use \Selectwin\ObjectSerializer;
 
 /**
- * GetDispute200ResponseEvidence Class Doc Comment
+ * ListMarketplacePlans200ResponseDataInnerCreditInstallmentFees Class Doc Comment
  *
  * @category Class
- * @description Which kinds of document were already attached (their presence, not their content).
+ * @description The credit fee the sub-account pays on every card brand, percent, by number of installments (first item &#x3D; 1x): for each number, the highest of &#x60;cardBrandFees&#x60;. &#x60;null&#x60; when the plan has no card sheet.
  * @package  Selectwin
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
  * @implements \ArrayAccess<string, mixed>
  */
-class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \JsonSerializable
+class ListMarketplacePlans200ResponseDataInnerCreditInstallmentFees implements ModelInterface, ArrayAccess, \JsonSerializable
 {
     public const DISCRIMINATOR = null;
 
@@ -51,7 +51,7 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
       *
       * @var string
       */
-    protected static $openAPIModelName = 'getDispute_200_response_evidence';
+    protected static $openAPIModelName = 'listMarketplacePlans_200_response_data_inner_creditInstallmentFees';
 
     /**
       * Array of property to type mappings. Used for (de)serialization
@@ -59,11 +59,7 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
       * @var string[]
       */
     protected static $openAPITypes = [
-        'delivery_proof' => 'bool',
-        'shipment_proof' => 'bool',
-        'delivery_receipts' => 'bool',
-        'fiscal_documents' => 'bool',
-        'communication_proof' => 'bool'
+        
     ];
 
     /**
@@ -74,11 +70,7 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
       * @psalm-var array<string, string|null>
       */
     protected static $openAPIFormats = [
-        'delivery_proof' => null,
-        'shipment_proof' => null,
-        'delivery_receipts' => null,
-        'fiscal_documents' => null,
-        'communication_proof' => null
+        
     ];
 
     /**
@@ -87,11 +79,7 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
       * @var boolean[]
       */
     protected static array $openAPINullables = [
-        'delivery_proof' => false,
-        'shipment_proof' => false,
-        'delivery_receipts' => false,
-        'fiscal_documents' => false,
-        'communication_proof' => false
+        
     ];
 
     /**
@@ -180,11 +168,7 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
      * @var string[]
      */
     protected static $attributeMap = [
-        'delivery_proof' => 'deliveryProof',
-        'shipment_proof' => 'shipmentProof',
-        'delivery_receipts' => 'deliveryReceipts',
-        'fiscal_documents' => 'fiscalDocuments',
-        'communication_proof' => 'communicationProof'
+        
     ];
 
     /**
@@ -193,11 +177,7 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
      * @var string[]
      */
     protected static $setters = [
-        'delivery_proof' => 'setDeliveryProof',
-        'shipment_proof' => 'setShipmentProof',
-        'delivery_receipts' => 'setDeliveryReceipts',
-        'fiscal_documents' => 'setFiscalDocuments',
-        'communication_proof' => 'setCommunicationProof'
+        
     ];
 
     /**
@@ -206,11 +186,7 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
      * @var string[]
      */
     protected static $getters = [
-        'delivery_proof' => 'getDeliveryProof',
-        'shipment_proof' => 'getShipmentProof',
-        'delivery_receipts' => 'getDeliveryReceipts',
-        'fiscal_documents' => 'getFiscalDocuments',
-        'communication_proof' => 'getCommunicationProof'
+        
     ];
 
     /**
@@ -270,11 +246,6 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
      */
     public function __construct(?array $data = null)
     {
-        $this->setIfExists('delivery_proof', $data ?? [], null);
-        $this->setIfExists('shipment_proof', $data ?? [], null);
-        $this->setIfExists('delivery_receipts', $data ?? [], null);
-        $this->setIfExists('fiscal_documents', $data ?? [], null);
-        $this->setIfExists('communication_proof', $data ?? [], null);
     }
 
     /**
@@ -304,21 +275,6 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
     {
         $invalidProperties = [];
 
-        if ($this->container['delivery_proof'] === null) {
-            $invalidProperties[] = "'delivery_proof' can't be null";
-        }
-        if ($this->container['shipment_proof'] === null) {
-            $invalidProperties[] = "'shipment_proof' can't be null";
-        }
-        if ($this->container['delivery_receipts'] === null) {
-            $invalidProperties[] = "'delivery_receipts' can't be null";
-        }
-        if ($this->container['fiscal_documents'] === null) {
-            $invalidProperties[] = "'fiscal_documents' can't be null";
-        }
-        if ($this->container['communication_proof'] === null) {
-            $invalidProperties[] = "'communication_proof' can't be null";
-        }
         return $invalidProperties;
     }
 
@@ -333,141 +289,6 @@ class GetDispute200ResponseEvidence implements ModelInterface, ArrayAccess, \Jso
         return count($this->listInvalidProperties()) === 0;
     }
 
-
-    /**
-     * Gets delivery_proof
-     *
-     * @return bool
-     */
-    public function getDeliveryProof()
-    {
-        return $this->container['delivery_proof'];
-    }
-
-    /**
-     * Sets delivery_proof
-     *
-     * @param bool $delivery_proof delivery_proof
-     *
-     * @return self
-     */
-    public function setDeliveryProof($delivery_proof)
-    {
-        if (is_null($delivery_proof)) {
-            throw new \InvalidArgumentException('non-nullable delivery_proof cannot be null');
-        }
-        $this->container['delivery_proof'] = $delivery_proof;
-
-        return $this;
-    }
-
-    /**
-     * Gets shipment_proof
-     *
-     * @return bool
-     */
-    public function getShipmentProof()
-    {
-        return $this->container['shipment_proof'];
-    }
-
-    /**
-     * Sets shipment_proof
-     *
-     * @param bool $shipment_proof shipment_proof
-     *
-     * @return self
-     */
-    public function setShipmentProof($shipment_proof)
-    {
-        if (is_null($shipment_proof)) {
-            throw new \InvalidArgumentException('non-nullable shipment_proof cannot be null');
-        }
-        $this->container['shipment_proof'] = $shipment_proof;
-
-        return $this;
-    }
-
-    /**
-     * Gets delivery_receipts
-     *
-     * @return bool
-     */
-    public function getDeliveryReceipts()
-    {
-        return $this->container['delivery_receipts'];
-    }
-
-    /**
-     * Sets delivery_receipts
-     *
-     * @param bool $delivery_receipts delivery_receipts
-     *
-     * @return self
-     */
-    public function setDeliveryReceipts($delivery_receipts)
-    {
-        if (is_null($delivery_receipts)) {
-            throw new \InvalidArgumentException('non-nullable delivery_receipts cannot be null');
-        }
-        $this->container['delivery_receipts'] = $delivery_receipts;
-
-        return $this;
-    }
-
-    /**
-     * Gets fiscal_documents
-     *
-     * @return bool
-     */
-    public function getFiscalDocuments()
-    {
-        return $this->container['fiscal_documents'];
-    }
-
-    /**
-     * Sets fiscal_documents
-     *
-     * @param bool $fiscal_documents fiscal_documents
-     *
-     * @return self
-     */
-    public function setFiscalDocuments($fiscal_documents)
-    {
-        if (is_null($fiscal_documents)) {
-            throw new \InvalidArgumentException('non-nullable fiscal_documents cannot be null');
-        }
-        $this->container['fiscal_documents'] = $fiscal_documents;
-
-        return $this;
-    }
-
-    /**
-     * Gets communication_proof
-     *
-     * @return bool
-     */
-    public function getCommunicationProof()
-    {
-        return $this->container['communication_proof'];
-    }
-
-    /**
-     * Sets communication_proof
-     *
-     * @param bool $communication_proof communication_proof
-     *
-     * @return self
-     */
-    public function setCommunicationProof($communication_proof)
-    {
-        if (is_null($communication_proof)) {
-            throw new \InvalidArgumentException('non-nullable communication_proof cannot be null');
-        }
-        $this->container['communication_proof'] = $communication_proof;
-
-        return $this;
-    }
     /**
      * Returns true if offset exists. False otherwise.
      *

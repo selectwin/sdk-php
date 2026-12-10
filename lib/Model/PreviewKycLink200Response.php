@@ -60,7 +60,8 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
     protected static $openAPITypes = [
         'company_name' => 'string',
         'expires_at' => 'string',
-        'requested_by' => '\Selectwin\Model\PreviewKycLink200ResponseRequestedBy'
+        'requested_by' => '\Selectwin\Model\PreviewKycLink200ResponseRequestedBy',
+        'environment' => 'string'
     ];
 
     /**
@@ -73,7 +74,8 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
     protected static $openAPIFormats = [
         'company_name' => null,
         'expires_at' => null,
-        'requested_by' => null
+        'requested_by' => null,
+        'environment' => null
     ];
 
     /**
@@ -84,7 +86,8 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
     protected static array $openAPINullables = [
         'company_name' => false,
         'expires_at' => false,
-        'requested_by' => false
+        'requested_by' => false,
+        'environment' => false
     ];
 
     /**
@@ -175,7 +178,8 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
     protected static $attributeMap = [
         'company_name' => 'companyName',
         'expires_at' => 'expiresAt',
-        'requested_by' => 'requestedBy'
+        'requested_by' => 'requestedBy',
+        'environment' => 'environment'
     ];
 
     /**
@@ -186,7 +190,8 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
     protected static $setters = [
         'company_name' => 'setCompanyName',
         'expires_at' => 'setExpiresAt',
-        'requested_by' => 'setRequestedBy'
+        'requested_by' => 'setRequestedBy',
+        'environment' => 'setEnvironment'
     ];
 
     /**
@@ -197,7 +202,8 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
     protected static $getters = [
         'company_name' => 'getCompanyName',
         'expires_at' => 'getExpiresAt',
-        'requested_by' => 'getRequestedBy'
+        'requested_by' => 'getRequestedBy',
+        'environment' => 'getEnvironment'
     ];
 
     /**
@@ -241,6 +247,21 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
         return self::$openAPIModelName;
     }
 
+    public const ENVIRONMENT_LIVE = 'live';
+    public const ENVIRONMENT_SANDBOX = 'sandbox';
+
+    /**
+     * Gets allowable values of the enum
+     *
+     * @return string[]
+     */
+    public function getEnvironmentAllowableValues()
+    {
+        return [
+            self::ENVIRONMENT_LIVE,
+            self::ENVIRONMENT_SANDBOX,
+        ];
+    }
 
     /**
      * Associative array for storing property values
@@ -260,6 +281,7 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
         $this->setIfExists('company_name', $data ?? [], null);
         $this->setIfExists('expires_at', $data ?? [], null);
         $this->setIfExists('requested_by', $data ?? [], null);
+        $this->setIfExists('environment', $data ?? [], null);
     }
 
     /**
@@ -298,6 +320,18 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
         if ($this->container['requested_by'] === null) {
             $invalidProperties[] = "'requested_by' can't be null";
         }
+        if ($this->container['environment'] === null) {
+            $invalidProperties[] = "'environment' can't be null";
+        }
+        $allowedValues = $this->getEnvironmentAllowableValues();
+        if (!is_null($this->container['environment']) && !in_array($this->container['environment'], $allowedValues, true)) {
+            $invalidProperties[] = sprintf(
+                "invalid value '%s' for 'environment', must be one of '%s'",
+                $this->container['environment'],
+                implode("', '", $allowedValues)
+            );
+        }
+
         return $invalidProperties;
     }
 
@@ -390,6 +424,43 @@ class PreviewKycLink200Response implements ModelInterface, ArrayAccess, \JsonSer
             throw new \InvalidArgumentException('non-nullable requested_by cannot be null');
         }
         $this->container['requested_by'] = $requested_by;
+
+        return $this;
+    }
+
+    /**
+     * Gets environment
+     *
+     * @return string
+     */
+    public function getEnvironment()
+    {
+        return $this->container['environment'];
+    }
+
+    /**
+     * Sets environment
+     *
+     * @param string $environment The sub-account this link fills: `live` is a real account, reviewed by Selectwin; `sandbox` is a test sub-account, whose review is simulated (approved as soon as the registration is sent) and whose data reaches no provider or analyst.
+     *
+     * @return self
+     */
+    public function setEnvironment($environment)
+    {
+        if (is_null($environment)) {
+            throw new \InvalidArgumentException('non-nullable environment cannot be null');
+        }
+        $allowedValues = $this->getEnvironmentAllowableValues();
+        if (!in_array($environment, $allowedValues, true)) {
+            throw new \InvalidArgumentException(
+                sprintf(
+                    "Invalid value '%s' for 'environment', must be one of '%s'",
+                    $environment,
+                    implode("', '", $allowedValues)
+                )
+            );
+        }
+        $this->container['environment'] = $environment;
 
         return $this;
     }

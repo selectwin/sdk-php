@@ -66,7 +66,8 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         'created_at' => 'string',
         'kyc_submitted_at' => 'string',
         'approved_at' => 'string',
-        'volume30d_cents' => '\Selectwin\Model\CreateSubAccount201ResponseVolume30dCents'
+        'volume30d_cents' => '\Selectwin\Model\CreateSubAccount201ResponseVolume30dCents',
+        'environment' => 'string'
     ];
 
     /**
@@ -85,7 +86,8 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         'created_at' => null,
         'kyc_submitted_at' => null,
         'approved_at' => null,
-        'volume30d_cents' => null
+        'volume30d_cents' => null,
+        'environment' => null
     ];
 
     /**
@@ -102,7 +104,8 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         'created_at' => false,
         'kyc_submitted_at' => false,
         'approved_at' => false,
-        'volume30d_cents' => false
+        'volume30d_cents' => false,
+        'environment' => false
     ];
 
     /**
@@ -199,7 +202,8 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         'created_at' => 'createdAt',
         'kyc_submitted_at' => 'kycSubmittedAt',
         'approved_at' => 'approvedAt',
-        'volume30d_cents' => 'volume30dCents'
+        'volume30d_cents' => 'volume30dCents',
+        'environment' => 'environment'
     ];
 
     /**
@@ -216,7 +220,8 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         'created_at' => 'setCreatedAt',
         'kyc_submitted_at' => 'setKycSubmittedAt',
         'approved_at' => 'setApprovedAt',
-        'volume30d_cents' => 'setVolume30dCents'
+        'volume30d_cents' => 'setVolume30dCents',
+        'environment' => 'setEnvironment'
     ];
 
     /**
@@ -233,7 +238,8 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         'created_at' => 'getCreatedAt',
         'kyc_submitted_at' => 'getKycSubmittedAt',
         'approved_at' => 'getApprovedAt',
-        'volume30d_cents' => 'getVolume30dCents'
+        'volume30d_cents' => 'getVolume30dCents',
+        'environment' => 'getEnvironment'
     ];
 
     /**
@@ -277,6 +283,21 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         return self::$openAPIModelName;
     }
 
+    public const ENVIRONMENT_LIVE = 'live';
+    public const ENVIRONMENT_SANDBOX = 'sandbox';
+
+    /**
+     * Gets allowable values of the enum
+     *
+     * @return string[]
+     */
+    public function getEnvironmentAllowableValues()
+    {
+        return [
+            self::ENVIRONMENT_LIVE,
+            self::ENVIRONMENT_SANDBOX,
+        ];
+    }
 
     /**
      * Associative array for storing property values
@@ -302,6 +323,7 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         $this->setIfExists('kyc_submitted_at', $data ?? [], null);
         $this->setIfExists('approved_at', $data ?? [], null);
         $this->setIfExists('volume30d_cents', $data ?? [], null);
+        $this->setIfExists('environment', $data ?? [], null);
     }
 
     /**
@@ -362,6 +384,18 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
         if ($this->container['volume30d_cents'] === null) {
             $invalidProperties[] = "'volume30d_cents' can't be null";
         }
+        if ($this->container['environment'] === null) {
+            $invalidProperties[] = "'environment' can't be null";
+        }
+        $allowedValues = $this->getEnvironmentAllowableValues();
+        if (!is_null($this->container['environment']) && !in_array($this->container['environment'], $allowedValues, true)) {
+            $invalidProperties[] = sprintf(
+                "invalid value '%s' for 'environment', must be one of '%s'",
+                $this->container['environment'],
+                implode("', '", $allowedValues)
+            );
+        }
+
         return $invalidProperties;
     }
 
@@ -621,6 +655,43 @@ class CreateSubAccount201Response implements ModelInterface, ArrayAccess, \JsonS
             throw new \InvalidArgumentException('non-nullable volume30d_cents cannot be null');
         }
         $this->container['volume30d_cents'] = $volume30d_cents;
+
+        return $this;
+    }
+
+    /**
+     * Gets environment
+     *
+     * @return string
+     */
+    public function getEnvironment()
+    {
+        return $this->container['environment'];
+    }
+
+    /**
+     * Sets environment
+     *
+     * @param string $environment Where the sub-account exists: `live` is a real account; `sandbox` is a test sub-account, created with a sandbox key, that exists only in the sandbox (its registration review is simulated and it never operates in production).
+     *
+     * @return self
+     */
+    public function setEnvironment($environment)
+    {
+        if (is_null($environment)) {
+            throw new \InvalidArgumentException('non-nullable environment cannot be null');
+        }
+        $allowedValues = $this->getEnvironmentAllowableValues();
+        if (!in_array($environment, $allowedValues, true)) {
+            throw new \InvalidArgumentException(
+                sprintf(
+                    "Invalid value '%s' for 'environment', must be one of '%s'",
+                    $environment,
+                    implode("', '", $allowedValues)
+                )
+            );
+        }
+        $this->container['environment'] = $environment;
 
         return $this;
     }

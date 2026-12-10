@@ -624,7 +624,7 @@ class CreateCardRequest implements ModelInterface, ArrayAccess, \JsonSerializabl
     /**
      * Sets primary
      *
-     * @param bool|null $primary Make this the primary card of the customer.
+     * @param bool|null $primary Make this the primary card of the customer — the previous one stops being primary. Absent: the card is primary only when the customer has none.
      *
      * @return self
      */

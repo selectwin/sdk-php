@@ -65,6 +65,7 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         'credit' => '\Selectwin\Model\ListMarketplacePlans200ResponseDataInnerCredit',
         'debit' => '\Selectwin\Model\ListMarketplacePlans200ResponseDataInnerPix',
         'card_brand_fees' => '\Selectwin\Model\ListMarketplacePlans200ResponseDataInnerCardBrandFees',
+        'credit_installment_fees' => '\Selectwin\Model\ListMarketplacePlans200ResponseDataInnerCreditInstallmentFees',
         'withdrawal_fee' => 'float',
         'created_at' => 'string'
     ];
@@ -84,6 +85,7 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         'credit' => null,
         'debit' => null,
         'card_brand_fees' => null,
+        'credit_installment_fees' => null,
         'withdrawal_fee' => null,
         'created_at' => null
     ];
@@ -101,6 +103,7 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         'credit' => false,
         'debit' => false,
         'card_brand_fees' => false,
+        'credit_installment_fees' => false,
         'withdrawal_fee' => false,
         'created_at' => false
     ];
@@ -198,6 +201,7 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         'credit' => 'credit',
         'debit' => 'debit',
         'card_brand_fees' => 'cardBrandFees',
+        'credit_installment_fees' => 'creditInstallmentFees',
         'withdrawal_fee' => 'withdrawalFee',
         'created_at' => 'createdAt'
     ];
@@ -215,6 +219,7 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         'credit' => 'setCredit',
         'debit' => 'setDebit',
         'card_brand_fees' => 'setCardBrandFees',
+        'credit_installment_fees' => 'setCreditInstallmentFees',
         'withdrawal_fee' => 'setWithdrawalFee',
         'created_at' => 'setCreatedAt'
     ];
@@ -232,6 +237,7 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         'credit' => 'getCredit',
         'debit' => 'getDebit',
         'card_brand_fees' => 'getCardBrandFees',
+        'credit_installment_fees' => 'getCreditInstallmentFees',
         'withdrawal_fee' => 'getWithdrawalFee',
         'created_at' => 'getCreatedAt'
     ];
@@ -300,6 +306,7 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         $this->setIfExists('credit', $data ?? [], null);
         $this->setIfExists('debit', $data ?? [], null);
         $this->setIfExists('card_brand_fees', $data ?? [], null);
+        $this->setIfExists('credit_installment_fees', $data ?? [], null);
         $this->setIfExists('withdrawal_fee', $data ?? [], null);
         $this->setIfExists('created_at', $data ?? [], null);
     }
@@ -355,6 +362,9 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
         }
         if ($this->container['card_brand_fees'] === null) {
             $invalidProperties[] = "'card_brand_fees' can't be null";
+        }
+        if ($this->container['credit_installment_fees'] === null) {
+            $invalidProperties[] = "'credit_installment_fees' can't be null";
         }
         if ($this->container['withdrawal_fee'] === null) {
             $invalidProperties[] = "'withdrawal_fee' can't be null";
@@ -574,6 +584,33 @@ class ListMarketplacePlans200ResponseDataInner implements ModelInterface, ArrayA
             throw new \InvalidArgumentException('non-nullable card_brand_fees cannot be null');
         }
         $this->container['card_brand_fees'] = $card_brand_fees;
+
+        return $this;
+    }
+
+    /**
+     * Gets credit_installment_fees
+     *
+     * @return \Selectwin\Model\ListMarketplacePlans200ResponseDataInnerCreditInstallmentFees
+     */
+    public function getCreditInstallmentFees()
+    {
+        return $this->container['credit_installment_fees'];
+    }
+
+    /**
+     * Sets credit_installment_fees
+     *
+     * @param \Selectwin\Model\ListMarketplacePlans200ResponseDataInnerCreditInstallmentFees $credit_installment_fees credit_installment_fees
+     *
+     * @return self
+     */
+    public function setCreditInstallmentFees($credit_installment_fees)
+    {
+        if (is_null($credit_installment_fees)) {
+            throw new \InvalidArgumentException('non-nullable credit_installment_fees cannot be null');
+        }
+        $this->container['credit_installment_fees'] = $credit_installment_fees;
 
         return $this;
     }

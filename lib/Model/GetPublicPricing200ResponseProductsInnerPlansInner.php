@@ -644,7 +644,7 @@ class GetPublicPricing200ResponseProductsInnerPlansInner implements ModelInterfa
     /**
      * Sets features
      *
-     * @param array<string,string> $features Only the keys tier, maxUploadBytes, maxVideoDurationSec, monthlyDispatchQuota.
+     * @param array<string,string> $features Plan features, only these keys: tier, maxUploadBytes, maxVideoDurationSec, monthlyDispatchQuota. `monthlyDispatchQuota` comes only on the SmartOps e-mail app (`zarto`): the e-mails a month at no cost; above it, only the e-mails of a paid sale go out.
      *
      * @return self
      */
