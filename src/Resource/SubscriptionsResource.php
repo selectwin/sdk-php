@@ -149,6 +149,12 @@ final class SubscriptionsResource extends AbstractResource
     }
 
     /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
+    public function replaceCard(string $id, array|object $body, ?string $account = null)
+    {
+        return $this->call(fn () => $this->api->replaceSubscriptionCard($id, $this->model($body, \Selectwin\Model\ReplaceSubscriptionCardRequest::class), x_selectwin_account: $account ?? $this->account));
+    }
+
+    /** @param string|null $account the sub-account (bus_…) to act as; null = the client's bound account, if any */
     public function requestCardUpdate(string $id, ?string $account = null)
     {
         return $this->call(fn () => $this->api->requestSubscriptionCardUpdate($id, x_selectwin_account: $account ?? $this->account));

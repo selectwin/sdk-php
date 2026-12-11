@@ -43,6 +43,7 @@ use Selectwin\Webhook\WebhookSignature;
  * @property-read \Selectwin\Resource\ProductsVariantsResource $variants
  * @property-read \Selectwin\Resource\ReceivablesResource $receivables
  * @property-read \Selectwin\Resource\SimulatorsResource $simulators
+ * @property-read \Selectwin\Resource\SplitConsentsResource $splitConsents
  * @property-read \Selectwin\Resource\SubscriptionsResource $subscriptions
  * @property-read \Selectwin\Resource\TokenizationResource $tokenization
  * @property-read \Selectwin\Resource\TransactionsResource $transactions

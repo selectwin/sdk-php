@@ -25,6 +25,7 @@ final class ResourceRegistry
         'variants' => [\Selectwin\Api\ProductsVariantsApi::class, \Selectwin\Resource\ProductsVariantsResource::class],
         'receivables' => [\Selectwin\Api\ReceivablesApi::class, \Selectwin\Resource\ReceivablesResource::class],
         'simulators' => [\Selectwin\Api\SimulatorsApi::class, \Selectwin\Resource\SimulatorsResource::class],
+        'splitConsents' => [\Selectwin\Api\SplitConsentsApi::class, \Selectwin\Resource\SplitConsentsResource::class],
         'subscriptions' => [\Selectwin\Api\SubscriptionsApi::class, \Selectwin\Resource\SubscriptionsResource::class],
         'tokenization' => [\Selectwin\Api\TokenizationApi::class, \Selectwin\Resource\TokenizationResource::class],
         'transactions' => [\Selectwin\Api\TransactionsApi::class, \Selectwin\Resource\TransactionsResource::class],
