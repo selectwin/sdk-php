@@ -7,6 +7,10 @@ on:
     - cron: '0 6 * * *' # daily 06:00 UTC
   workflow_dispatch: {}
 
+# Least privilege: the jobs only check out, install and test.
+permissions:
+  contents: read
+
 concurrency:
   group: integration-${{ github.ref }}
   cancel-in-progress: true
