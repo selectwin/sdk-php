@@ -314,9 +314,6 @@ class CreateWebhookEndpointRequest implements ModelInterface, ArrayAccess, \Json
     public const EVENTS_RECEIVABLE_FRAUD_HOLD = 'receivable.fraud-hold';
     public const EVENTS_WALLET_CREATED = 'wallet.created';
     public const EVENTS_WALLET_DELETED = 'wallet.deleted';
-    public const EVENTS_WALLET_PENDING = 'wallet.pending';
-    public const EVENTS_WALLET_DISABLED = 'wallet.disabled';
-    public const EVENTS_WALLET_ENABLED = 'wallet.enabled';
     public const EVENTS_SELLER_CREATED = 'seller.created';
     public const EVENTS_SELLER_UPDATED = 'seller.updated';
     public const EVENTS_SELLER_ANALYZING = 'seller.analyzing';
@@ -414,9 +411,6 @@ class CreateWebhookEndpointRequest implements ModelInterface, ArrayAccess, \Json
             self::EVENTS_RECEIVABLE_FRAUD_HOLD,
             self::EVENTS_WALLET_CREATED,
             self::EVENTS_WALLET_DELETED,
-            self::EVENTS_WALLET_PENDING,
-            self::EVENTS_WALLET_DISABLED,
-            self::EVENTS_WALLET_ENABLED,
             self::EVENTS_SELLER_CREATED,
             self::EVENTS_SELLER_UPDATED,
             self::EVENTS_SELLER_ANALYZING,

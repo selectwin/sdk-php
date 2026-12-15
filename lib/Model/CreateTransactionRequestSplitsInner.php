@@ -509,7 +509,7 @@ class CreateTransactionRequestSplitsInner implements ModelInterface, ArrayAccess
     /**
      * Sets value
      *
-     * @param float|null $value The percentage (0–100) or the flat amount in reais, per `type`.
+     * @param float|null $value The percentage (0–100) or the flat amount in cents, per `type`.
      *
      * @return self
      */

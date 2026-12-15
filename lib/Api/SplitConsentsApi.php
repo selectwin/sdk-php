@@ -438,7 +438,7 @@ class SplitConsentsApi
         }
         
 
-        $resourcePath = '/v1/repart/consents';
+        $resourcePath = '/v1/splits/consents';
         $formParams = [];
         $queryParams = [];
         $headerParams = [];
@@ -796,7 +796,7 @@ class SplitConsentsApi
         }
         
 
-        $resourcePath = '/v1/repart/consents';
+        $resourcePath = '/v1/splits/consents';
         $formParams = [];
         $queryParams = [];
         $headerParams = [];
@@ -1221,7 +1221,7 @@ class SplitConsentsApi
         }
         
 
-        $resourcePath = '/v1/repart/consents/requests';
+        $resourcePath = '/v1/splits/consents/requests';
         $formParams = [];
         $queryParams = [];
         $headerParams = [];
@@ -1583,7 +1583,7 @@ class SplitConsentsApi
         }
         
 
-        $resourcePath = '/v1/repart/consents/{consentId}';
+        $resourcePath = '/v1/splits/consents/{consentId}';
         $formParams = [];
         $queryParams = [];
         $headerParams = [];
